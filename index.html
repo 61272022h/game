@@ -5,12 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>名偵探柯南：摩天大樓最後 180 秒｜雙人拆炸彈互動網頁</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- 使用可公開載入的 Webduino 函式庫；按鈕改由通用 GPIO API 讀取 -->
+  <!-- Webduino SDK 與 Blockly 輔助函式使用同一版本，監聽 Web:Bit 內建按鈕 -->
   <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
-  <script src="https://webduino.io/components/webduino-js/dist/webduino-all.min.js"></script>
-  <script src="https://cloud.webduino.io/blockly/dist/webduino-blockly.min.js"></script>
-  <script src="https://cloud.webduino.io/blockly/dist/lib/firebase.min.js"></script>
-  <script src="https://cloud.webduino.io/blockly/dist/lib/runtime.min.js"></script>
+  <!-- 使用同一套 Webduino Blockly 相容版本，避免 SDK 與按鈕輔助函式版本不一致 -->
+  <script src="https://blocklypro.webduino.io/dist/lib/webduino-all-0.4.20.min.js?rev=4426739c00d85325cb2d3d701fa50666"></script>
+  <script src="https://blocklypro.webduino.io/dist/webduino-blockly.min.js?rev=736fa9a2fba9fa461db7c329f6651493"></script>
+  <script src="https://blocklypro.webduino.io/dist/lib/firebase.min.js?rev=c0bfd493efd477d098a4ae9e92b13880"></script>
+  <script src="https://blocklypro.webduino.io/dist/lib/runtime.min.js?rev=683a69503433786202911b4d9f766100"></script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;900&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
   <style>
     body {
@@ -1302,19 +1303,19 @@
 
       try {
         const ButtonModule = window.webduino?.module?.Button;
-        if (ButtonModule && board && typeof board.getDigitalPin === "function") {
-          const buttonA = new ButtonModule(
-            board,
-            board.getDigitalPin(pins.a),
-            ButtonModule.INTERNAL_PULL_UP
-          );
-          const buttonB = new ButtonModule(
-            board,
-            board.getDigitalPin(pins.b),
-            ButtonModule.INTERNAL_PULL_UP
-          );
+        let buttonA = null;
+        let buttonB = null;
 
-          if (buttonA && buttonB && typeof buttonA.on === "function" && typeof buttonB.on === "function") {
+        // 優先使用 Blockly 官方輔助函式；若未載入，再用 SDK Button 類別建立。
+        if (typeof window.getPullupButton === "function") {
+          buttonA = window.getPullupButton(board, pins.a);
+          buttonB = window.getPullupButton(board, pins.b);
+        } else if (ButtonModule && board && typeof board.getDigitalPin === "function") {
+          buttonA = new ButtonModule(board, board.getDigitalPin(pins.a), ButtonModule.INTERNAL_PULL_UP);
+          buttonB = new ButtonModule(board, board.getDigitalPin(pins.b), ButtonModule.INTERNAL_PULL_UP);
+        }
+
+        if (buttonA && buttonB && typeof buttonA.on === "function" && typeof buttonB.on === "function") {
             // 單鍵事件延遲 120ms；若另一顆鍵也在時間窗內按下，就只送出 A+B。
             let pendingKey = null;
             let pendingTimer = null;
@@ -1336,17 +1337,17 @@
               }, 120);
             };
 
-            buttonA.on("pressed", () => queuePhysicalKey("A"));
-            buttonB.on("pressed", () => queuePhysicalKey("B"));
-            boundButtons = true;
-          }
+          buttonA.on("pressed", () => queuePhysicalKey("A"));
+          buttonB.on("pressed", () => queuePhysicalKey("B"));
+          boundButtons = true;
         }
       } catch (e) {
         console.warn(`[${playerLabel}] Web:Bit ${webBitVersion} 按鈕綁定失敗`, e);
       }
 
       if (!boundButtons) {
-        updateSignalBanner(`⚠️ [${playerLabel}] 已連線，但找不到 Webduino Button 模組或腳位 API。`, false);
+        const sdkStatus = `getPullupButton=${typeof window.getPullupButton}, Button=${typeof window.webduino?.module?.Button}, getDigitalPin=${typeof board?.getDigitalPin}`;
+        updateSignalBanner(`⚠️ [${playerLabel}] 已連線，但按鈕 API 沒載入（${sdkStatus}）。`, false);
       }
 
       // 連線完成時讓 Web:Bit 矩陣燈閃一下綠色提示已就緒
