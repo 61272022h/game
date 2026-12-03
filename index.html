@@ -5,14 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>名偵探柯南：摩天大樓最後 180 秒｜雙人拆炸彈互動網頁</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Webduino / Web:Bit 官方函式庫（非同步載入避免阻擋畫面預覽） -->
-  <script defer src="https://blocklypro.webduino.io/components/jquery/dist/jquery.min.js"></script>
-  <script defer src="https://blocklypro.webduino.io/dist/lib/webduino-all-0.4.20.min.js"></script>
-  <script defer src="https://blocklypro.webduino.io/dist/webduino-blockly.min.js"></script>
-  <script defer src="https://blocklypro.webduino.io/dist/lib/firebase.min.js"></script>
-  <script defer src="https://blocklypro.webduino.io/dist/lib/runtime.min.js"></script>
-  <script defer src="https://blocklypro.webduino.io/components/webduino-bit/dist/webduino-bit.min.js"></script>
-  <script defer src="https://bit.webduino.io/blockly/components/webduino-bit-module-button/BitButton.js"></script>
+  <!-- 使用可公開載入的 Webduino 函式庫；按鈕改由通用 GPIO API 讀取 -->
+  <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
+  <script src="https://webduino.io/components/webduino-js/dist/webduino-all.min.js"></script>
+  <script src="https://cloud.webduino.io/blockly/dist/webduino-blockly.min.js"></script>
+  <script src="https://cloud.webduino.io/blockly/dist/lib/firebase.min.js"></script>
+  <script src="https://cloud.webduino.io/blockly/dist/lib/runtime.min.js"></script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;900&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
   <style>
     body {
@@ -135,7 +133,7 @@
         <span id="topSignalStatus" class="font-bold text-amber-300">
           ⏳ 等待連線與實體按鈕測試（請先在上方填入對應玩家的 Webduino Bit Device ID 並點擊連線）
         </span>
-        <span class="text-slate-400 font-mono text-xs">硬體對應：實體 A 鍵 (Pin 35) = +1 ｜ 實體 B 鍵 (Pin 27) = 鎖定</span>
+        <span class="text-slate-400 font-mono text-xs">硬體對應：實體 A 鍵 (Pin 35) = +1 ｜實體 B 鍵 (Pin 27) = 鎖定</span>
       </div>
     </section>
 
@@ -993,7 +991,7 @@
         `;
 
         if (remainingTime <= 0) {
-          triggerExplosion("時間耗盡，定時炸彈已引爆！");
+          triggerExplosion("時間耗盡，炸彈已引爆！");
         }
       }
     }
@@ -1345,7 +1343,10 @@
 
     function ensureWebduinoSdkLoaded() {
       return new Promise((resolve) => {
-        resolve(typeof boardReady === "function" || (window.webduino && window.webduino.board));
+        resolve(
+          typeof boardReady === "function" ||
+          (window.webduino && typeof window.webduino.WebArduino === "function")
+        );
       });
     }
 
@@ -1378,24 +1379,23 @@
       }, 15000);
 
       try {
+        const options = { device: deviceId, transport: "mqtt", multi: true };
+        const onReady = (board) => {
+          clearTimeout(timeoutHandle);
+          board.samplingInterval = 50;
+          setBoardBadgeState(player, "connected", `🟢 已連線 (${deviceId})`);
+          bindWebBitButtons(board, handlerFn, `玩家 ${player}`);
+        };
+
         if (typeof boardReady === "function") {
-          boardReady({ board: "Bit", device: deviceId, transport: "mqtt", multi: true }, (board) => {
-            clearTimeout(timeoutHandle);
-            board.samplingInterval = 50;
-            setBoardBadgeState(player, "connected", `🟢 已連線 (${deviceId})`);
-            bindWebBitButtons(board, handlerFn, `玩家 ${player}`);
-          });
-        } else if (window.webduino && window.webduino.board && window.webduino.board.Bit) {
-          const board = new window.webduino.board.Bit({ device: deviceId, transport: "mqtt" });
-          board.on("ready", () => {
-            clearTimeout(timeoutHandle);
-            board.samplingInterval = 50;
-            setBoardBadgeState(player, "connected", `🟢 已連線 (${deviceId})`);
-            bindWebBitButtons(board, handlerFn, `玩家 ${player}`);
-          });
+          // 通用 MQTT 板型不依賴需要登入的 Bit 專用驅動。
+          boardReady(options, onReady);
+        } else if (window.webduino && typeof window.webduino.WebArduino === "function") {
+          const board = new window.webduino.WebArduino(options);
+          board.on("ready", () => onReady(board));
         } else {
           clearTimeout(timeoutHandle);
-          setBoardBadgeState(player, "idle", "🔴 找不到 Web:Bit 驅動");
+          setBoardBadgeState(player, "idle", "🔴 找不到 Webduino MQTT 驅動");
         }
       } catch (err) {
         clearTimeout(timeoutHandle);
@@ -1486,6 +1486,10 @@
     }
 
     window.onload = function () {
+      const inputA = document.getElementById("quickDeviceA");
+      const inputB = document.getElementById("quickDeviceB");
+      if (inputA) inputA.value = config.deviceA || "";
+      if (inputB) inputB.value = config.deviceB || "";
       resetGame();
       connectWebduinoBoards();
     };
