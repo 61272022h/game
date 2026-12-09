@@ -5,12 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>名偵探柯南：摩天大樓最後 180 秒｜雙人拆炸彈互動網頁</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- 使用可公開載入的 Webduino 函式庫；按鈕改由通用 GPIO API 讀取 -->
-  <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
-  <script src="https://webduino.io/components/webduino-js/dist/webduino-all.min.js"></script>
-  <script src="https://cloud.webduino.io/blockly/dist/webduino-blockly.min.js"></script>
-  <script src="https://cloud.webduino.io/blockly/dist/lib/firebase.min.js"></script>
-  <script src="https://cloud.webduino.io/blockly/dist/lib/runtime.min.js"></script>
+  <!-- Webduino 函式庫改由下方 script 依序嘗試多個來源動態載入（bit / webbit / 舊版 cloud） -->
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;900&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
   <style>
     body {
@@ -133,7 +128,7 @@
         <span id="topSignalStatus" class="font-bold text-amber-300">
           ⏳ 等待連線與實體按鈕測試（請先在上方填入對應玩家的 Webduino Bit Device ID 並點擊連線）
         </span>
-        <span class="text-slate-400 font-mono text-xs">硬體對應：實體 A 鍵 (Pin 35) = +1 ｜實體 B 鍵 (Pin 27) = 鎖定</span>
+        <span class="text-slate-400 font-mono text-xs">硬體對應：A 鍵 (Pin 35) = −1 ｜ B 鍵 (Pin 27) = +1 ｜ A+B 同按 = 確認鎖定</span>
       </div>
     </section>
 
@@ -172,7 +167,7 @@
 
       <!-- 最新比對結果提示框 -->
       <div id="codeFeedback" class="bg-slate-950 border border-slate-800 rounded-xl p-4 text-sm sm:text-base text-amber-300 leading-relaxed">
-        玩家 A 與玩家 B 可<strong>同時獨立操作</strong>各自的板子！按 <strong>A 鍵</strong>切換 0~9，按 <strong>B 鍵</strong>鎖定該位數；雙方皆鎖定完成後將自動比對。
+        玩家 A 與玩家 B 可<strong>同時獨立操作</strong>各自的板子！按 <strong>B 鍵</strong>數字 +1、按 <strong>A 鍵</strong>數字 −1，<strong>A+B 同時按</strong>鎖定該位數；雙方皆鎖定完成後將自動比對。
       </div>
 
       <!-- 放大版：歷史猜測紀錄表 -->
@@ -208,10 +203,13 @@
             </div>
             <div id="simA" class="flex flex-wrap justify-center gap-2 mt-3">
               <button type="button" onclick="pressA('A')" class="px-3.5 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-extrabold text-sm shadow transition active:scale-95">
-                A 鍵 (+1 數字)
+                A 鍵 (−1)
               </button>
-              <button type="button" onclick="pressA('B')" class="px-3.5 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-sm shadow transition active:scale-95">
-                B 鍵 (確認鎖定)
+              <button type="button" onclick="pressA('B')" class="px-3.5 py-2 rounded-xl bg-sky-300 hover:bg-sky-200 text-slate-950 font-extrabold text-sm shadow transition active:scale-95">
+                B 鍵 (+1)
+              </button>
+              <button type="button" onclick="pressA('AB')" class="px-3.5 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-sm shadow transition active:scale-95">
+                A+B (確認鎖定)
               </button>
               <button type="button" onclick="resetPlayerA()" class="px-3 py-2 rounded-xl bg-slate-700 hover:bg-slate-600 text-slate-200 font-bold text-xs transition active:scale-95">
                 重選本組
@@ -240,10 +238,13 @@
             </div>
             <div id="simB" class="flex flex-wrap justify-center gap-2 mt-3">
               <button type="button" onclick="pressB('A')" class="px-3.5 py-2 rounded-xl bg-rose-500 hover:bg-rose-400 text-white font-extrabold text-sm shadow transition active:scale-95">
-                A 鍵 (+1 數字)
+                A 鍵 (−1)
               </button>
-              <button type="button" onclick="pressB('B')" class="px-3.5 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-sm shadow transition active:scale-95">
-                B 鍵 (確認鎖定)
+              <button type="button" onclick="pressB('B')" class="px-3.5 py-2 rounded-xl bg-rose-400 hover:bg-rose-300 text-white font-extrabold text-sm shadow transition active:scale-95">
+                B 鍵 (+1)
+              </button>
+              <button type="button" onclick="pressB('AB')" class="px-3.5 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-sm shadow transition active:scale-95">
+                A+B (確認鎖定)
               </button>
               <button type="button" onclick="resetPlayerB()" class="px-3 py-2 rounded-xl bg-slate-700 hover:bg-slate-600 text-slate-200 font-bold text-xs transition active:scale-95">
                 重選本組
@@ -279,6 +280,7 @@
         </div>
         <div class="inline-block rounded-xl overflow-hidden border-2 border-slate-600 shadow-inner max-w-full">
           <canvas id="filterCanvas" width="380" height="110" class="max-w-full h-auto block"></canvas>
+          <img id="clueImg" alt="線索圖" class="hidden max-w-full max-h-72 object-contain bg-white block" />
         </div>
         <div class="text-xs text-slate-400">提示：透過指定顏色的變色片過濾背景干擾，即可看清隱藏線索！</div>
       </div>
@@ -287,17 +289,26 @@
       <div class="space-y-3 bg-white/80 p-4 rounded-xl border border-slate-300">
         <div onclick="handleWireClick('red')" class="flex items-center gap-3 cursor-pointer group">
           <span class="w-8 h-8 rounded-full bg-red-500 text-white font-black flex items-center justify-center shrink-0 shadow">1</span>
-          <div id="wire-red" class="flex-1 h-5 rounded-full bg-red-500 group-hover:scale-y-125 transition-transform shadow-sm"></div>
+          <div id="wire-red" class="flex-1 flex flex-col gap-1.5 rounded-xl">
+            <img id="wireimg-red" alt="紅線圖片" class="hidden w-full h-24 object-contain bg-white/80 rounded-lg border border-red-300" />
+            <div class="h-5 rounded-full bg-red-500 group-hover:scale-y-125 transition-transform shadow-sm"></div>
+          </div>
           <span class="font-extrabold text-red-700 w-12 text-right">紅線</span>
         </div>
         <div onclick="handleWireClick('blue')" class="flex items-center gap-3 cursor-pointer group">
           <span class="w-8 h-8 rounded-full bg-blue-600 text-white font-black flex items-center justify-center shrink-0 shadow">2</span>
-          <div id="wire-blue" class="flex-1 h-5 rounded-full bg-blue-600 group-hover:scale-y-125 transition-transform shadow-sm"></div>
+          <div id="wire-blue" class="flex-1 flex flex-col gap-1.5 rounded-xl">
+            <img id="wireimg-blue" alt="藍線圖片" class="hidden w-full h-24 object-contain bg-white/80 rounded-lg border border-blue-300" />
+            <div class="h-5 rounded-full bg-blue-600 group-hover:scale-y-125 transition-transform shadow-sm"></div>
+          </div>
           <span class="font-extrabold text-blue-700 w-12 text-right">藍線</span>
         </div>
         <div onclick="handleWireClick('yellow')" class="flex items-center gap-3 cursor-pointer group">
           <span class="w-8 h-8 rounded-full bg-yellow-500 text-slate-950 font-black flex items-center justify-center shrink-0 shadow">3</span>
-          <div id="wire-yellow" class="flex-1 h-5 rounded-full bg-yellow-400 group-hover:scale-y-125 transition-transform shadow-sm"></div>
+          <div id="wire-yellow" class="flex-1 flex flex-col gap-1.5 rounded-xl">
+            <img id="wireimg-yellow" alt="黃線圖片" class="hidden w-full h-24 object-contain bg-white/80 rounded-lg border border-yellow-300" />
+            <div class="h-5 rounded-full bg-yellow-400 group-hover:scale-y-125 transition-transform shadow-sm"></div>
+          </div>
           <span class="font-extrabold text-yellow-700 w-12 text-right">黃線</span>
         </div>
       </div>
@@ -409,7 +420,8 @@
             </div>
           </div>
           <div class="text-[11px] text-slate-400">
-            ※ 請先透過 USB 控制台或 192.168.4.1 讓兩塊板子連上 2.4GHz Wi-Fi，並將取得的 Device ID 填入上方。
+            ※ 請先透過 USB 控制台或 192.168.4.1 讓兩塊板子連上 2.4GHz Wi-Fi，並將取得的 Device ID 填入上方。<br>
+            ※ 同一塊板子同時只能被一個網頁控制，請先關閉 Webduino Blockly 編輯器分頁再連線。
           </div>
         </div>
 
@@ -450,7 +462,7 @@
           </select>
         </div>
         <div>
-          <label class="block text-xs font-bold text-slate-400 mb-1">正確電線顏色（解答）</label>
+          <label class="block text-xs font-bold text-slate-400 mb-1">正確電線顏色（解答）<span class="text-amber-300">※ 只有「沒有放線索圖」時才使用；有線索圖就以線索圖為準</span></label>
           <select id="cfgCorrectWire" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white">
             <option value="red">1 號紅線 (RED)</option>
             <option value="blue">2 號藍線 (BLUE)</option>
@@ -470,12 +482,38 @@
           <input type="text" id="cfgSecretClue" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white" />
         </div>
         <div>
-          <label class="block text-xs font-bold text-slate-400 mb-1">顯示網頁上的「模擬 A/B 鍵」按鈕</label>
+          <label class="block text-xs font-bold text-slate-400 mb-1">顯示網頁上的「模擬按鍵」按鈕</label>
           <select id="cfgShowSim" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white">
             <option value="true">顯示（方便單機測試）</option>
             <option value="false">隱藏（僅用實體板子）</option>
           </select>
         </div>
+      </div>
+
+      <!-- 線索圖庫：放進哪一組，就代表「這張圖的答案是哪一條線」 -->
+      <div class="bg-slate-950 border border-amber-700/60 rounded-xl p-3.5 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="text-sm font-black text-amber-300">🕵️ 線索圖庫（決定「這局要剪哪一條線」）</div>
+          <button type="button" onclick="reshuffleClue()" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold transition">🎲 重新抽線索圖（重新開始）</button>
+        </div>
+        <div class="text-[11px] text-slate-400 leading-relaxed">
+          把圖片放進哪一組，就是告訴電腦「這張圖的正確答案是那一種顏色」。例如「剪掉紅線」的圖放進【答案＝紅線】。<br>
+          每局開始會隨機抽一張線索圖顯示給玩家，<strong class="text-amber-300">網頁手動點線與鏡頭辨識都會以這張圖的答案為準</strong>。完全沒放線索圖時，改用上方「正確電線顏色」設定。
+        </div>
+        <div id="clueAnswerNow" class="text-xs font-bold text-emerald-300 bg-slate-900 rounded-lg px-3 py-1.5"></div>
+        <div id="clueLibMsg" class="text-xs font-bold text-emerald-300"></div>
+        <div id="clueLibrary" class="space-y-3"></div>
+      </div>
+
+      <!-- 電線圖片庫 -->
+      <div class="bg-slate-950 border border-slate-800 rounded-xl p-3.5 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="text-sm font-black text-amber-300">🖼️ 電線圖片庫（每局從各顏色的圖片中隨機抽 1 張）</div>
+          <button type="button" onclick="reshuffleWireImages()" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold transition">🎲 現在重新隨機換圖</button>
+        </div>
+        <div class="text-[11px] text-slate-400">圖片加入後立即儲存在這台電腦的瀏覽器，不用按「儲存並套用」。圖片會自動縮小，可一次選很多張；沒放圖的顏色就維持原本的彩色線條。</div>
+        <div id="wireLibMsg" class="text-xs font-bold text-emerald-300"></div>
+        <div id="wireLibrary" class="space-y-3"></div>
       </div>
 
       <div class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-slate-800">
@@ -532,6 +570,12 @@
       yellow: "3 號黃線"
     };
 
+    // 實體按鍵腳位（Web:Bit：A 鍵 = Pin 35、B 鍵 = Pin 27）
+    const PIN_BTN_A = 35;
+    const PIN_BTN_B = 27;
+    // A、B 兩鍵在這段時間內先後按下，視為「A+B 同時按」
+    const COMBO_WINDOW_MS = 300;
+
     let config = loadConfig();
     let secretCode = "7349";
     let currentDigits = [0, 0, 0, 0];
@@ -551,10 +595,98 @@
     let lastSampleRgb = { r: 0, g: 0, b: 0 };
     let colorScanArmed = false;
     let phase2GraceUntil = 0;
-    let lastPressTimeA = 0;
-    let lastPressTimeB = 0;
-    const DEBOUNCE_MS = 180;
     let totalHwSignals = 0;
+
+    /*
+     * Webduino 函式庫動態載入：依序嘗試多個來源，第一組載入成功且可用就停止。
+     * 若函式庫缺 boardReady / getPullupButton，會用 webduino 核心 API 補上等效版本。
+     */
+    const BIT_FILES = [
+      { p: "components/jquery/dist/jquery.min.js", opt: false },
+      { p: "dist/lib/webduino-all.min.js", opt: false },
+      { p: "dist/MessageTransport.min.js", opt: true },
+      { p: "dist/webduino-blockly.min.js", opt: true },
+      { p: "dist/lib/firebase.min.js", opt: true },
+      { p: "dist/lib/runtime.min.js", opt: true },
+      { p: "components/webduino-bit-module-button/BitButton.js", opt: true },
+      { p: "components/webduino-bit-module-button/BitButton-blockly.js", opt: true }
+    ];
+    const LIB_SETS = [
+      { name: "bit.webduino.io", files: BIT_FILES.map(f => ({ src: "https://bit.webduino.io/blockly/" + f.p, opt: f.opt })) },
+      { name: "webbit.webduino.io", files: BIT_FILES.map(f => ({ src: "https://webbit.webduino.io/blockly/" + f.p, opt: f.opt })) },
+      {
+        name: "舊版 cloud.webduino.io",
+        files: [
+          { src: "https://ajax.googleapis.com/ajax/libs/jquery/3.7.1/jquery.min.js", opt: false },
+          { src: "https://webduino.io/components/webduino-js/dist/webduino-all.min.js", opt: false },
+          { src: "https://cloud.webduino.io/blockly/dist/webduino-blockly.min.js", opt: true },
+          { src: "https://cloud.webduino.io/blockly/dist/lib/firebase.min.js", opt: true },
+          { src: "https://cloud.webduino.io/blockly/dist/lib/runtime.min.js", opt: true }
+        ]
+      }
+    ];
+    let libStatus = "尚未載入";
+
+    function loadScriptOnce(src, timeoutMs = 8000) {
+      return new Promise((resolve, reject) => {
+        const el = document.createElement("script");
+        const timer = setTimeout(() => { el.remove(); reject(new Error("逾時")); }, timeoutMs);
+        el.src = src;
+        el.async = false;
+        el.onload = () => { clearTimeout(timer); resolve(); };
+        el.onerror = () => { clearTimeout(timer); el.remove(); reject(new Error("載入失敗")); };
+        document.head.appendChild(el);
+      });
+    }
+
+    // 補齊缺少的 boardReady / getPullupButton（依 Webduino 官方 npm 範例的寫法）
+    function installWebduinoShims() {
+      const wd = window.webduino;
+      if (!wd) return;
+      if (typeof window.boardReady !== "function" && wd.board) {
+        window.boardReady = function (opts, cb) {
+          const Ctor = wd.board[opts.board] || wd.WebArduino;
+          const b = new Ctor(opts);
+          b.once(wd.BoardEvent.READY, cb);
+        };
+      }
+      if (typeof window.getPullupButton !== "function" && wd.module && wd.module.Button) {
+        window.getPullupButton = function (board, pin) {
+          return new wd.module.Button(board, board.getDigitalPin(pin), wd.module.Button.PULL_UP);
+        };
+      }
+    }
+
+    async function loadWebduinoLibs() {
+      const log = [];
+      for (const set of LIB_SETS) {
+        let requiredOk = true;
+        for (const f of set.files) {
+          try {
+            await loadScriptOnce(f.src);
+          } catch (e) {
+            log.push(`${set.name}：${f.src.split("/").pop()} ${e.message}`);
+            if (!f.opt) { requiredOk = false; break; }
+          }
+        }
+        if (!requiredOk) continue;
+        installWebduinoShims();
+        if (typeof window.boardReady === "function" && typeof window.getPullupButton === "function") {
+          libStatus = `已從 ${set.name} 載入` + (log.length ? `（略過：${log.join("、")}）` : "");
+          return true;
+        }
+        log.push(`${set.name}：載入後仍缺 boardReady/getPullupButton`);
+      }
+      libStatus = "全部來源都失敗 → " + log.join("；");
+      return false;
+    }
+    const libsPromise = loadWebduinoLibs();
+
+    // 記錄每個玩家目前的板子連線狀態，避免重複連線造成事件重複觸發
+    const boardState = {
+      A: { id: "", board: null, connecting: false },
+      B: { id: "", board: null, connecting: false }
+    };
 
     function loadConfig() {
       let base = structuredClone(DEFAULT_CONFIG);
@@ -640,7 +772,7 @@
       document.getElementById("gameStatusBanner").textContent =
         "拆彈進行中！請兩位偵探同時輸入密碼並比對「幾A幾B」線索";
       document.getElementById("codeFeedback").innerHTML =
-        "玩家 A 與玩家 B 可<strong>同時獨立操作</strong>各自的板子！按 <strong>A 鍵</strong>切換 0~9，按 <strong>B 鍵</strong>鎖定該位數；雙方皆鎖定完成後將自動比對。";
+        "玩家 A 與玩家 B 可<strong>同時獨立操作</strong>各自的板子！按 <strong>B 鍵</strong>數字 +1、按 <strong>A 鍵</strong>數字 −1，<strong>A+B 同時按</strong>鎖定該位數；雙方皆鎖定完成後將自動比對。";
 
       const unlockBadge = document.getElementById("phase2LockBadge");
       if (unlockBadge) {
@@ -655,6 +787,9 @@
       renderPhase2Visuals();
       renderGuessHistory();
       applyConfigToUI();
+      pickRandomWireImages();
+      pickRandomClue();
+      renderWireLibrary();
 
       timerId = setInterval(() => {
         if (gameOver) return;
@@ -705,13 +840,11 @@
       const devId = inputEl.value.trim();
       if (player === "A") {
         config.deviceA = devId;
-        saveConfigToStorage();
-        connectSingleBoard("A", config.deviceA, pressA);
       } else {
         config.deviceB = devId;
-        saveConfigToStorage();
-        connectSingleBoard("B", config.deviceB, pressB);
       }
+      saveConfigToStorage();
+      connectSingleBoard(player, devId, player === "A" ? pressA : pressB);
     }
 
     function renderDigitSlots() {
@@ -772,49 +905,45 @@
       ctx.fillText(config.secretClue || "剪斷 1 號紅線", canvas.width / 2, canvas.height / 2);
     }
 
-    function pressA(btn) {
+    /*
+     * 玩家操作統一入口。act 的意義：
+     *   "A"  = 板子 A 鍵 → 目前編輯的數字 −1
+     *   "B"  = 板子 B 鍵 → 目前編輯的數字 +1
+     *   "AB" = A+B 同時按 → 確認鎖定這一位
+     */
+    function handlePlayerAction(player, act) {
       if (gameOver || phase2Unlocked) return;
-      const now = Date.now();
-      if (now - lastPressTimeA < DEBOUNCE_MS) return;
-      lastPressTimeA = now;
+      const isA = player === "A";
+      const base = isA ? 0 : 2;
+      let locked = isA ? lockedA : lockedB;
 
-      if (btn === "A") {
-        if (lockedA >= 2) lockedA = 0;
-        currentDigits[lockedA] = (currentDigits[lockedA] + 1) % 10;
-        renderDigitSlots();
-      } else if (btn === "B") {
-        if (lockedA < 2) {
-          lockedA += 1;
+      if (act === "AB") {
+        if (locked < 2) {
+          locked += 1;
+          if (isA) lockedA = locked; else lockedB = locked;
           renderDigitSlots();
           checkAutoSubmitBothReady();
         }
+        return;
       }
+
+      // 兩位都鎖定完成後再按 +/−：從第一碼重新編輯
+      if (locked >= 2) locked = 0;
+      const idx = base + locked;
+      currentDigits[idx] = act === "B"
+        ? (currentDigits[idx] + 1) % 10
+        : (currentDigits[idx] + 9) % 10;
+      if (isA) lockedA = locked; else lockedB = locked;
+      renderDigitSlots();
     }
+
+    function pressA(act) { handlePlayerAction("A", act); }
+    function pressB(act) { handlePlayerAction("B", act); }
 
     function resetPlayerA() {
       if (gameOver || phase2Unlocked) return;
       lockedA = 0;
       renderDigitSlots();
-    }
-
-    function pressB(btn) {
-      if (gameOver || phase2Unlocked) return;
-      const now = Date.now();
-      if (now - lastPressTimeB < DEBOUNCE_MS) return;
-      lastPressTimeB = now;
-
-      if (btn === "A") {
-        if (lockedB >= 2) lockedB = 0;
-        const idx = 2 + lockedB;
-        currentDigits[idx] = (currentDigits[idx] + 1) % 10;
-        renderDigitSlots();
-      } else if (btn === "B") {
-        if (lockedB < 2) {
-          lockedB += 1;
-          renderDigitSlots();
-          checkAutoSubmitBothReady();
-        }
-      }
     }
 
     function resetPlayerB() {
@@ -944,7 +1073,7 @@
       if (gameOver || phase2Unlocked) return;
       if (lockedA < 2 || lockedB < 2) {
         document.getElementById("codeFeedback").textContent =
-          `尚未完成 4 位數確認（玩家 A：${lockedA}/2、玩家 B：${lockedB}/2）！請雙方都按 B 鍵鎖定後再比對。`;
+          `尚未完成 4 位數確認（玩家 A：${lockedA}/2、玩家 B：${lockedB}/2）！請雙方都同時按 A+B 鎖定後再比對。`;
         return;
       }
 
@@ -961,6 +1090,7 @@
         phase2GraceUntil = performance.now() + 2500;
         updateHoldProgressUI(null, 0);
         updateScanButtonUI();
+        renderDigitSlots();
 
         document.getElementById("codeFeedback").innerHTML =
           `✅ 密碼 <strong class="text-emerald-400 font-mono text-xl">${guess}</strong> 完全正確（<span class="text-emerald-300 font-bold">4A0B</span>）！外殼已解鎖，請先戴上濾色片看線索，準備好再按下「開始顏色判讀」！`;
@@ -987,7 +1117,7 @@
             <span class="font-mono font-black text-xl px-3 py-0.5 rounded-lg bg-amber-400 text-slate-950">${evalResult.A}A${evalResult.B}B</span>
           </div>
           ${clueHTML ? `<div class="mt-2.5 flex flex-wrap items-center gap-2">${clueHTML}</div>` : ""}
-          <div class="mt-2 text-xs sm:text-sm text-slate-400">雙方進度已重設，可直接按 A 鍵微調數字後再按 B 鍵鎖定！</div>
+          <div class="mt-2 text-xs sm:text-sm text-slate-400">雙方進度已重設，可直接按 A 鍵 −1 / B 鍵 +1 微調數字後，再同時按 A+B 鎖定！</div>
         `;
 
         if (remainingTime <= 0) {
@@ -1003,7 +1133,7 @@
         return;
       }
       document.getElementById(`wire-${color}`).classList.add("wire-cut");
-      if (color === config.correctWire) {
+      if (color === getCorrectWire()) {
         triggerDefuseSuccess(`已成功剪斷正確電線（${WIRE_LABELS[color]}）！`);
       } else {
         triggerExplosion(`剪錯線了！你剪斷的是「${WIRE_LABELS[color]}」，炸彈隨即引爆！`);
@@ -1070,7 +1200,7 @@
         bar.className = "h-full bg-emerald-400 transition-all duration-75";
       } else {
         label.textContent = `正在判讀：${WIRE_LABELS[color]}（請保持對準白框）`;
-        bar.className = color === config.correctWire
+        bar.className = color === getCorrectWire()
           ? "h-full bg-emerald-400 transition-all duration-75"
           : "h-full bg-rose-500 transition-all duration-75";
       }
@@ -1151,8 +1281,8 @@
               updateHoldProgressUI(matched, pct);
 
               if (elapsed >= HOLD_REQUIRED_MS) {
-                document.getElementById(`wire-${matched}`).classList.add("cut");
-                if (matched === config.correctWire) {
+                document.getElementById(`wire-${matched}`).classList.add("wire-cut");
+                if (matched === getCorrectWire()) {
                   triggerDefuseSuccess(`鏡頭已確認「${WIRE_LABELS[matched]}」正確無誤！`);
                 } else {
                   triggerExplosion(`鏡頭判讀為錯誤的「${WIRE_LABELS[matched]}」，炸彈引爆！`);
@@ -1227,19 +1357,71 @@
       });
     }
 
+    /*
+     * 把「A 鍵 / B 鍵 / 同時按」整理成單一動作。
+     * 作法：按下某一鍵時先等 COMBO_WINDOW_MS；若這段時間內另一鍵也被按下，
+     * 就改判為 "AB"（確認鎖定），否則才送出單鍵動作 "A"(−1) 或 "B"(+1)。
+     */
+    function createComboDetector(onAction) {
+      const down = { A: false, B: false };
+      let pendingKey = null;
+      let pendingTimer = null;
+      let comboActive = false;
+      let comboResetTimer = null;
+
+      const clearPending = () => {
+        if (pendingTimer) clearTimeout(pendingTimer);
+        pendingTimer = null;
+        pendingKey = null;
+      };
+      const flushPending = () => {
+        if (!pendingKey) return;
+        const k = pendingKey;
+        clearPending();
+        onAction(k);
+      };
+
+      return {
+        press(key) {
+          down[key] = true;
+          if (comboActive) return;
+          const other = key === "A" ? "B" : "A";
+
+          if (pendingKey === other && down[other]) {
+            clearPending();
+            comboActive = true;
+            // 保險：即使收不到放開事件，也在 0.8 秒後解除連按鎖
+            clearTimeout(comboResetTimer);
+            comboResetTimer = setTimeout(() => { comboActive = false; }, 800);
+            onAction("AB");
+            return;
+          }
+
+          flushPending();
+          pendingKey = key;
+          pendingTimer = setTimeout(flushPending, COMBO_WINDOW_MS);
+        },
+        release(key) {
+          down[key] = false;
+          if (!down.A && !down.B) {
+            comboActive = false;
+            clearTimeout(comboResetTimer);
+          }
+        }
+      };
+    }
+
+    const ACTION_TEXT = {
+      A: "A 鍵（−1）",
+      B: "B 鍵（+1）",
+      AB: "A+B 同按（確認鎖定）"
+    };
+
     function bindWebBitButtons(board, handlerFn, playerLabel = "") {
       const monitorText = document.getElementById("hwSignalText");
       const topSignalStatus = document.getElementById("topSignalStatus");
       const topSignalBox = document.getElementById("topSignalBox");
       const counterBadge = document.getElementById("signalCounterBadge");
-      let lastHwTrigger = 0;
-      let matrixObj = null;
-
-      try {
-        if (typeof getMatrix === "function") {
-          matrixObj = getMatrix(board, 4, 25);
-        }
-      } catch (e) {}
 
       const updateSignalBanner = (msg, isSuccess = true) => {
         if (monitorText) {
@@ -1256,149 +1438,112 @@
         }
       };
 
-      const triggerOnce = (key, sourceInfo = "") => {
-        const now = Date.now();
-        if (now - lastHwTrigger < 150) return;
-        lastHwTrigger = now;
+      if (typeof getPullupButton !== "function") {
+        updateSignalBanner(`❌ [${playerLabel}] 找不到 getPullupButton，Web:Bit 函式庫可能沒載入成功（請檢查網路或重新整理）`, false);
+        return;
+      }
 
+      const combo = createComboDetector((action) => {
+        const timeStr = new Date().toLocaleTimeString();
+        updateSignalBanner(`✅ 已收到按鈕訊號！[${playerLabel}] ${ACTION_TEXT[action]}（${timeStr}）`, true);
+        handlerFn(action);
+      });
+
+      const onRawPress = (key) => {
         totalHwSignals += 1;
         if (counterBadge) {
           counterBadge.textContent = `累計收到按鈕訊號：${totalHwSignals} 次`;
           counterBadge.className = "text-xs font-mono font-extrabold px-3 py-1 rounded-full bg-emerald-900/70 text-emerald-200 border border-emerald-500/60";
         }
-
-        const timeStr = new Date().toLocaleTimeString();
-        updateSignalBanner(`✅ 已收到按鈕訊號！[${playerLabel}] 按下實體「${key} 鍵」（${sourceInfo}｜${timeStr}）`, true);
-
-        // 收到訊號時讓板子 LED 矩陣短閃提示，方便確認硬體通訊正常
-        if (matrixObj && typeof matrixObj.setColor === "function") {
-          try {
-            matrixObj.setColor(key === "A" ? "#38bdf8" : "#facc15");
-            setTimeout(() => matrixObj.off && matrixObj.off(), 150);
-          } catch (e) {}
-        }
-
-        handlerFn(key);
+        combo.press(key);
       };
 
-      updateSignalBanner(`📡 [${playerLabel}] 已成功連線！請按下板子上的實體 A 鍵或 B 鍵測試...`, true);
-
-      // 1. Webduino Bit 官方上拉按鈕綁定：Pin 35 為 A 鍵、Pin 27 為 B 鍵
       try {
-        if (typeof getPullupButton === "function") {
-          const buttonA = getPullupButton(board, 35);
-          const buttonB = getPullupButton(board, 27);
+        // Web:Bit 板上 A 鍵 = Pin 35、B 鍵 = Pin 27（上拉按鈕）
+        const btnA = getPullupButton(board, PIN_BTN_A);
+        const btnB = getPullupButton(board, PIN_BTN_B);
 
-          if (buttonA && typeof buttonA.on === "function") {
-            buttonA.on("pressed", () => triggerOnce("A", "Pin 35 pressed"));
-          }
-          if (buttonB && typeof buttonB.on === "function") {
-            buttonB.on("pressed", () => triggerOnce("B", "Pin 27 pressed"));
-          }
-        }
+        btnA.on("pressed", () => onRawPress("A"));
+        btnA.on("released", () => combo.release("A"));
+        btnB.on("pressed", () => onRawPress("B"));
+        btnB.on("released", () => combo.release("B"));
+
+        updateSignalBanner(`📡 [${playerLabel}] 已成功連線！請按板子上的 A 鍵（−1）、B 鍵（+1）或同時按 A+B（確認）測試...`, true);
       } catch (e) {
-        updateSignalBanner(`⚠️ [${playerLabel}] 按鈕模組綁定例外：${e.message || e}`, false);
-      }
-
-      // 2. 底層數位腳位備援：直接監聽 Pin 35 / Pin 27 電位變化（按下變為 0 時觸發）
-      try {
-        if (board && typeof board.getDigitalPin === "function") {
-          const dPinA = board.getDigitalPin(35);
-          const dPinB = board.getDigitalPin(27);
-          let prevA = null;
-          let prevB = null;
-
-          if (dPinA && typeof dPinA.read === "function") {
-            dPinA.setMode(webduino.Pin.IN);
-            dPinA.read((val) => {
-              const num = Number(val);
-              if (prevA !== null && prevA !== num && num === 0) {
-                triggerOnce("A", "DigitalPin 35 -> 0");
-              }
-              prevA = num;
-            });
-          }
-
-          if (dPinB && typeof dPinB.read === "function") {
-            dPinB.setMode(webduino.Pin.IN);
-            dPinB.read((val) => {
-              const num = Number(val);
-              if (prevB !== null && prevB !== num && num === 0) {
-                triggerOnce("B", "DigitalPin 27 -> 0");
-              }
-              prevB = num;
-            });
-          }
-        }
-      } catch (e) {}
-
-      // 連線完成時讓 Web:Bit 矩陣燈閃一下綠色提示已就緒
-      if (matrixObj && typeof matrixObj.setColor === "function") {
-        try {
-          matrixObj.setColor("#00ff66");
-          setTimeout(() => matrixObj.off && matrixObj.off(), 600);
-        } catch (e) {}
+        updateSignalBanner(`⚠️ [${playerLabel}] 按鈕綁定失敗：${e.message || e}`, false);
       }
     }
 
-    function ensureWebduinoSdkLoaded() {
-      return new Promise((resolve) => {
-        resolve(
-          typeof boardReady === "function" ||
-          (window.webduino && typeof window.webduino.WebArduino === "function")
-        );
-      });
+    function isWebduinoReady() {
+      return typeof boardReady === "function" && typeof getPullupButton === "function";
     }
 
     async function connectSingleBoard(player, deviceId, handlerFn) {
+      const st = boardState[player];
+
       if (!deviceId) {
         setBoardBadgeState(player, "idle", "🔴 未設定 ID");
         return;
       }
 
-      setBoardBadgeState(player, "connecting", "🟡 載入 SDK 中...");
-      const sdkReady = await ensureWebduinoSdkLoaded();
+      // 同一個 ID 已連線或正在連線中就不要重複連，避免按鍵事件被綁兩次
+      if (st.id === deviceId && (st.board || st.connecting)) {
+        return;
+      }
 
-      if (!sdkReady) {
+      // 換了 ID：先把舊連線關掉
+      if (st.board && typeof st.board.disconnect === "function") {
+        try { st.board.disconnect(); } catch (e) {}
+      }
+      st.board = null;
+      st.id = deviceId;
+      st.connecting = true;
+
+      setBoardBadgeState(player, "connecting", "🟡 載入 SDK 中...");
+      await libsPromise;
+
+      if (!isWebduinoReady()) {
+        st.connecting = false;
+        st.id = "";
         setBoardBadgeState(player, "idle", "🔴 SDK 載入失敗（請檢查網路）");
+        const topSignalStatus = document.getElementById("topSignalStatus");
+        if (topSignalStatus) {
+          topSignalStatus.className = "font-bold text-rose-300";
+          topSignalStatus.textContent = `❌ 找不到 Web:Bit 函式庫。診斷：${libStatus}`;
+        }
         return;
       }
 
       setBoardBadgeState(player, "connecting", `🟡 Wi-Fi 連線中 (${deviceId})`);
 
       const timeoutHandle = setTimeout(() => {
-        const badge = document.getElementById(player === "A" ? "statusA" : "statusB");
-        if (badge && badge.textContent.includes("連線中")) {
+        if (st.connecting) {
+          st.connecting = false;
+          st.id = "";
           setBoardBadgeState(player, "idle", `🔴 連線逾時 (${deviceId})`);
           const topSignalStatus = document.getElementById("topSignalStatus");
           if (topSignalStatus) {
             topSignalStatus.className = "font-bold text-rose-300";
-            topSignalStatus.textContent = `❌ [${deviceId}] 連線逾時！請確認：(1) 板子已連上 2.4GHz Wi-Fi (2) 已關閉其他 Web:Bit 網頁避免搶占 (3) 學校網路未封鎖 MQTT`;
+            topSignalStatus.textContent = `❌ [${deviceId}] 連線逾時！請確認：(1) 板子已連上 2.4GHz Wi-Fi (2) 已關閉 Webduino Blockly 編輯器等其他控制這塊板子的分頁 (3) 學校網路未封鎖 MQTT`;
           }
         }
       }, 15000);
 
       try {
-        const options = { device: deviceId, transport: "mqtt", multi: true };
-        const onReady = (board) => {
+        // 關鍵：board 必須是 "Bit"，才會使用 Web:Bit 專用通訊，板上按鍵事件才收得到
+        const options = { board: "Bit", device: deviceId, transport: "mqtt", multi: true };
+        boardReady(options, function (board) {
           clearTimeout(timeoutHandle);
-          board.samplingInterval = 50;
+          st.connecting = false;
+          st.board = board;
+          board.samplingInterval = 100;
           setBoardBadgeState(player, "connected", `🟢 已連線 (${deviceId})`);
           bindWebBitButtons(board, handlerFn, `玩家 ${player}`);
-        };
-
-        if (typeof boardReady === "function") {
-          // 通用 MQTT 板型不依賴需要登入的 Bit 專用驅動。
-          boardReady(options, onReady);
-        } else if (window.webduino && typeof window.webduino.WebArduino === "function") {
-          const board = new window.webduino.WebArduino(options);
-          board.on("ready", () => onReady(board));
-        } else {
-          clearTimeout(timeoutHandle);
-          setBoardBadgeState(player, "idle", "🔴 找不到 Webduino MQTT 驅動");
-        }
+        });
       } catch (err) {
         clearTimeout(timeoutHandle);
+        st.connecting = false;
+        st.id = "";
         setBoardBadgeState(player, "idle", `🔴 連線異常`);
       }
     }
@@ -1417,6 +1562,16 @@
         );
         return;
       }
+      // 手動重連：先清掉記錄，強制重新建立連線
+      ["A", "B"].forEach((p) => {
+        const st = boardState[p];
+        if (st.board && typeof st.board.disconnect === "function") {
+          try { st.board.disconnect(); } catch (e) {}
+        }
+        st.board = null;
+        st.id = "";
+        st.connecting = false;
+      });
       connectWebduinoBoards();
     }
 
@@ -1485,13 +1640,299 @@
       openSettings();
     }
 
-    window.onload = function () {
+    /* ===== 電線圖片庫：紅/藍/黃各自可放很多張，每局隨機抽一張 ===== */
+    const WIRE_COLORS = ["red", "blue", "yellow"];
+    const WIRE_NAME_ZH = { red: "紅線", blue: "藍線", yellow: "黃線" };
+    let wireImages = { red: [], blue: [], yellow: [] };      // [{ id, data }]
+    let wireCurrent = { red: null, blue: null, yellow: null }; // 目前顯示的圖片 id
+    let clueImages = { red: [], blue: [], yellow: [] };      // 線索圖：放在哪一組 = 該圖的正確答案
+    let clueCurrent = null;                                  // 本局抽到的線索圖 { id, color, data }
+    let runtimeCorrectWire = null;                           // 本局正確答案（由線索圖決定）
+    let wireImgPersist = true;
+
+    function getCorrectWire() { return runtimeCorrectWire || config.correctWire; }
+    let imgDbPromise = null;
+
+    function openImgDb() {
+      if (!imgDbPromise) {
+        imgDbPromise = new Promise((resolve, reject) => {
+          try {
+            const req = indexedDB.open("conan_wire_images", 1);
+            req.onupgradeneeded = () => req.result.createObjectStore("imgs", { keyPath: "id" });
+            req.onsuccess = () => resolve(req.result);
+            req.onerror = () => reject(req.error);
+          } catch (e) { reject(e); }
+        });
+      }
+      return imgDbPromise;
+    }
+
+    function dbRun(mode, fn) {
+      return openImgDb().then((db) => new Promise((resolve, reject) => {
+        const tx = db.transaction("imgs", mode);
+        const req = fn(tx.objectStore("imgs"));
+        tx.oncomplete = () => resolve(req ? req.result : undefined);
+        tx.onerror = () => reject(tx.error);
+        tx.onabort = () => reject(tx.error);
+      }));
+    }
+
+    async function loadWireImages() {
+      try {
+        const all = await dbRun("readonly", (s) => s.getAll());
+        wireImages = { red: [], blue: [], yellow: [] };
+        clueImages = { red: [], blue: [], yellow: [] };
+        (all || []).forEach((r) => {
+          const target = r.kind === "clue" ? clueImages : wireImages; // 舊資料沒有 kind，視為電線圖
+          if (target[r.color]) target[r.color].push({ id: r.id, data: r.data });
+        });
+      } catch (e) {
+        wireImgPersist = false; // 瀏覽器不允許儲存時，圖片只在本次開啟網頁期間有效
+      }
+    }
+
+    function fileToDataUrl(file, maxSide = 480) {
+      return new Promise((resolve, reject) => {
+        const url = URL.createObjectURL(file);
+        const img = new Image();
+        img.onload = () => {
+          const k = Math.min(1, maxSide / Math.max(img.width, img.height));
+          const c = document.createElement("canvas");
+          c.width = Math.max(1, Math.round(img.width * k));
+          c.height = Math.max(1, Math.round(img.height * k));
+          const ctx = c.getContext("2d");
+          ctx.fillStyle = "#ffffff";
+          ctx.fillRect(0, 0, c.width, c.height);
+          ctx.drawImage(img, 0, 0, c.width, c.height);
+          URL.revokeObjectURL(url);
+          resolve(c.toDataURL("image/jpeg", 0.85));
+        };
+        img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("無法讀取圖片")); };
+        img.src = url;
+      });
+    }
+
+    function pickRandomForColor(color) {
+      const pool = wireImages[color];
+      if (!pool.length) { wireCurrent[color] = null; return; }
+      let cand = pool;
+      // 有 2 張以上時，盡量不要連續抽到同一張
+      if (pool.length > 1 && wireCurrent[color]) cand = pool.filter((x) => x.id !== wireCurrent[color]);
+      wireCurrent[color] = cand[Math.floor(Math.random() * cand.length)].id;
+    }
+
+    function pickRandomWireImages() {
+      WIRE_COLORS.forEach(pickRandomForColor);
+      renderWireImages();
+    }
+
+    function reshuffleWireImages() {
+      pickRandomWireImages();
+      setWireLibMsg("🎲 已重新隨機換圖！");
+    }
+
+    function renderWireImages() {
+      WIRE_COLORS.forEach((color) => {
+        const el = document.getElementById(`wireimg-${color}`);
+        if (!el) return;
+        const item = wireImages[color].find((x) => x.id === wireCurrent[color]);
+        if (item) {
+          el.src = item.data;
+          el.classList.remove("hidden");
+        } else {
+          el.removeAttribute("src");
+          el.classList.add("hidden");
+        }
+      });
+    }
+
+    function setWireLibMsg(text) {
+      const el = document.getElementById("wireLibMsg");
+      if (el) el.textContent = text || "";
+    }
+
+    async function addWireImages(color, fileList) {
+      const files = Array.from(fileList || []).filter((f) => f.type.startsWith("image/"));
+      if (!files.length) { setWireLibMsg("請選擇圖片檔（jpg / png / webp 等）"); return; }
+      let ok = 0, fail = 0;
+      for (const f of files) {
+        try {
+          const data = await fileToDataUrl(f);
+          const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+          wireImages[color].push({ id, data });
+          try { await dbRun("readwrite", (s) => s.put({ id, color, data })); } catch (e) { wireImgPersist = false; }
+          ok++;
+        } catch (e) { fail++; }
+      }
+      if (!wireCurrent[color]) pickRandomForColor(color);
+      renderWireImages();
+      renderWireLibrary();
+      setWireLibMsg(`✅ ${WIRE_NAME_ZH[color]}已加入 ${ok} 張` + (fail ? `（${fail} 張讀取失敗）` : "") +
+        (wireImgPersist ? "" : "｜⚠️ 此瀏覽器無法儲存，關閉網頁後圖片會消失"));
+    }
+
+    async function deleteWireImage(color, id) {
+      wireImages[color] = wireImages[color].filter((x) => x.id !== id);
+      try { await dbRun("readwrite", (s) => s.delete(id)); } catch (e) {}
+      if (wireCurrent[color] === id) pickRandomForColor(color);
+      renderWireImages();
+      renderWireLibrary();
+      setWireLibMsg(`已刪除 1 張${WIRE_NAME_ZH[color]}圖片`);
+    }
+
+    function renderWireLibrary() {
+      const box = document.getElementById("wireLibrary");
+      if (!box) return;
+      const tone = {
+        red: "border-red-700/70 text-red-300",
+        blue: "border-blue-700/70 text-blue-300",
+        yellow: "border-yellow-700/70 text-yellow-300"
+      };
+      box.innerHTML = WIRE_COLORS.map((color) => {
+        const pool = wireImages[color];
+        const thumbs = pool.length
+          ? pool.map((x) => `
+              <div class="relative w-16 h-16 rounded-lg overflow-hidden border ${x.id === wireCurrent[color] ? "border-amber-400 ring-2 ring-amber-400" : "border-slate-700"}">
+                <img src="${x.data}" class="w-full h-full object-cover" alt="" />
+                <button type="button" onclick="deleteWireImage('${color}','${x.id}')" class="absolute top-0 right-0 w-5 h-5 bg-black/70 hover:bg-rose-600 text-white text-xs leading-5 rounded-bl-lg">✕</button>
+              </div>`).join("")
+          : `<div class="text-xs text-slate-500 italic py-2">還沒有圖片（會顯示原本的彩色線條）</div>`;
+        return `
+          <div class="border ${tone[color].split(" ")[0]} rounded-xl p-3 space-y-2">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="text-sm font-extrabold ${tone[color].split(" ")[1]}">${WIRE_NAME_ZH[color]}　共 ${pool.length} 張</span>
+              <label class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-100 text-xs font-bold cursor-pointer transition">
+                ＋ 加入圖片（可多選）
+                <input type="file" accept="image/*" multiple class="hidden" onchange="addWireImages('${color}', this.files); this.value=''" />
+              </label>
+            </div>
+            <div class="flex flex-wrap gap-2">${thumbs}</div>
+          </div>`;
+      }).join("");
+      renderClueLibrary();
+    }
+
+    /* ===== 線索圖庫：每局隨機抽一張，並由它決定正確答案 ===== */
+    function pickRandomClue() {
+      const all = [];
+      WIRE_COLORS.forEach((c) => clueImages[c].forEach((x) => all.push({ id: x.id, color: c, data: x.data })));
+      if (!all.length) {
+        clueCurrent = null;
+        runtimeCorrectWire = null;
+      } else {
+        let cand = all;
+        if (all.length > 1 && clueCurrent) cand = all.filter((x) => x.id !== clueCurrent.id);
+        clueCurrent = cand[Math.floor(Math.random() * cand.length)];
+        runtimeCorrectWire = clueCurrent.color;
+      }
+      renderClue();
+    }
+
+    function renderClue() {
+      const img = document.getElementById("clueImg");
+      const canvas = document.getElementById("filterCanvas");
+      if (img && canvas) {
+        if (clueCurrent) {
+          img.src = clueCurrent.data;
+          img.classList.remove("hidden");
+          canvas.classList.add("hidden");
+        } else {
+          img.removeAttribute("src");
+          img.classList.add("hidden");
+          canvas.classList.remove("hidden");
+        }
+      }
+      const now = document.getElementById("clueAnswerNow");
+      if (now) {
+        now.textContent = `🔐 本局正確答案：${WIRE_NAME_ZH[getCorrectWire()]}（${clueCurrent ? "由本局抽到的線索圖決定" : "沒有線索圖，使用「正確電線顏色」設定"}）`;
+      }
+    }
+
+    function reshuffleClue() {
+      resetGame();
+      setClueMsg("🎲 已重新開始並抽新的線索圖！");
+    }
+
+    function setClueMsg(text) {
+      const el = document.getElementById("clueLibMsg");
+      if (el) el.textContent = text || "";
+    }
+
+    async function addClueImages(color, fileList) {
+      const files = Array.from(fileList || []).filter((f) => f.type.startsWith("image/"));
+      if (!files.length) { setClueMsg("請選擇圖片檔（jpg / png / webp 等）"); return; }
+      let ok = 0, fail = 0;
+      for (const f of files) {
+        try {
+          const data = await fileToDataUrl(f, 640);
+          const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+          clueImages[color].push({ id, data });
+          try { await dbRun("readwrite", (s) => s.put({ id, kind: "clue", color, data })); } catch (e) { wireImgPersist = false; }
+          ok++;
+        } catch (e) { fail++; }
+      }
+      let note = "";
+      if (!clueCurrent && !gameOver && !phase2Unlocked && guessHistory.length === 0) {
+        pickRandomClue();
+      } else {
+        note = "（進行中的這局不變，下次開始遊戲才會抽到）";
+      }
+      renderClue();
+      renderWireLibrary();
+      setClueMsg(`✅ 已加入 ${ok} 張「答案＝${WIRE_NAME_ZH[color]}」的線索圖` + (fail ? `（${fail} 張讀取失敗）` : "") + note +
+        (wireImgPersist ? "" : "｜⚠️ 此瀏覽器無法儲存，關閉網頁後圖片會消失"));
+    }
+
+    async function deleteClueImage(color, id) {
+      clueImages[color] = clueImages[color].filter((x) => x.id !== id);
+      try { await dbRun("readwrite", (s) => s.delete(id)); } catch (e) {}
+      renderWireLibrary();
+      setClueMsg("已刪除 1 張線索圖（進行中的這局不受影響）");
+    }
+
+    function renderClueLibrary() {
+      const box = document.getElementById("clueLibrary");
+      if (!box) return;
+      const tone = {
+        red: ["border-red-700/70", "text-red-300"],
+        blue: ["border-blue-700/70", "text-blue-300"],
+        yellow: ["border-yellow-700/70", "text-yellow-300"]
+      };
+      box.innerHTML = WIRE_COLORS.map((color) => {
+        const pool = clueImages[color];
+        const thumbs = pool.length
+          ? pool.map((x) => `
+              <div class="relative w-20 h-20 rounded-lg overflow-hidden border ${clueCurrent && x.id === clueCurrent.id ? "border-amber-400 ring-2 ring-amber-400" : "border-slate-700"}">
+                <img src="${x.data}" class="w-full h-full object-cover" alt="" />
+                <button type="button" onclick="deleteClueImage('${color}','${x.id}')" class="absolute top-0 right-0 w-5 h-5 bg-black/70 hover:bg-rose-600 text-white text-xs leading-5 rounded-bl-lg">✕</button>
+              </div>`).join("")
+          : `<div class="text-xs text-slate-500 italic py-2">還沒有圖片</div>`;
+        return `
+          <div class="border ${tone[color][0]} rounded-xl p-3 space-y-2">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="text-sm font-extrabold ${tone[color][1]}">答案＝${WIRE_NAME_ZH[color]}（剪這條線的線索圖）　共 ${pool.length} 張</span>
+              <label class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-100 text-xs font-bold cursor-pointer transition">
+                ＋ 加入圖片（可多選）
+                <input type="file" accept="image/*" multiple class="hidden" onchange="addClueImages('${color}', this.files); this.value=''" />
+              </label>
+            </div>
+            <div class="flex flex-wrap gap-2">${thumbs}</div>
+          </div>`;
+      }).join("");
+      renderClue();
+    }
+
+    window.onload = async function () {
       const inputA = document.getElementById("quickDeviceA");
       const inputB = document.getElementById("quickDeviceB");
       if (inputA) inputA.value = config.deviceA || "";
       if (inputB) inputB.value = config.deviceB || "";
       resetGame();
       connectWebduinoBoards();
+      await loadWireImages();
+      pickRandomWireImages();
+      pickRandomClue();
+      renderWireLibrary();
     };
   </script>
 </body>
