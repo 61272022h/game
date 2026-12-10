@@ -45,7 +45,65 @@
     .danger-pulse {
       animation: pulseRed 1.5s infinite;
     }
-  </style>
+    .stage-done { opacity: 0.6; transition: opacity 0.4s; }
+    .stage-done:hover { opacity: 1; }
+    @keyframes ringPulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(250, 204, 21, 0); }
+      50% { box-shadow: 0 0 0 8px rgba(250, 204, 21, 0.55); }
+    }
+    .stage-pulse { animation: ringPulse 1s ease-in-out 3; }
+    @keyframes toastIn {
+      from { opacity: 0; transform: translateY(-14px); }
+      to { opacity: 1; transform: none; }
+    }
+    .toast-in { animation: toastIn 0.3s ease-out; }
+  
+    #stage1Section, #stage2Section { scroll-margin-top: 18px; }
+    #stage2Section:focus { outline: none; }
+    @media (prefers-reduced-motion: reduce) {
+      .stage-pulse, .toast-in { animation: none !important; }
+      .stage-done { transition: none !important; }
+    }
+
+    .stage-nav {
+      position: sticky; top: 7px; z-index: 40; padding: 8px 11px 7px;
+      background: rgba(255, 250, 240, .97); border: 2px solid #25384a;
+      border-radius: 12px; box-shadow: 3px 3px 0 rgba(29,44,59,.18); backdrop-filter: blur(10px);
+    }
+    .stage-nav__steps { display: grid; grid-template-columns: minmax(0,1fr) 24px minmax(0,1fr) 24px minmax(0,1fr); align-items: center; }
+    .stage-nav__item { min-width: 0; display: flex; align-items: center; gap: 8px; padding: 6px 9px; text-align: left; color: #64727c; background: transparent; border: 1px solid transparent; border-radius: 8px; cursor: pointer; }
+    .stage-nav__item:not(:disabled):hover { background: #f0e7d9; border-color: #cebea4; }
+    .stage-nav__item.is-active { background: #e8dfcf; border-color: #9b8b70; color: #25384a; }
+    .stage-nav__item:disabled { opacity: .45; cursor: not-allowed; }
+    .stage-nav__number { flex: 0 0 28px; width: 28px; height: 28px; display: grid; place-items: center; border-radius: 50%; background: #718293; color: #fff; font: 900 10px/1 Inter,sans-serif; }
+    .stage-nav__item.is-active .stage-nav__number { background: #bb4d43; }
+    .stage-nav__item.is-unlocked:not(.is-active) .stage-nav__number { background: #4f765e; }
+    .stage-nav__label { min-width: 0; display: grid; gap: 2px; }
+    .stage-nav__label b,.stage-nav__label small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .stage-nav__label b { color: inherit; font-size: 11px; }
+    .stage-nav__label small { color: #74808a; font-size: 9px; }
+    .stage-nav__connector { height: 2px; background: #d7cbb6; }
+    .stage-nav__footer { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-top: 4px; }
+    .stage-nav__message { color: #65717b; font-size: 10px; font-weight: 700; }
+    .stage-nav__audio { flex: 0 0 auto; padding: 4px 8px; border: 1px solid #cbb896; border-radius: 7px; background: #f0e7d9; color: #25384a; font-size: 10px; font-weight: 900; cursor: pointer; }
+    .stage-nav__audio[aria-pressed="true"] { background: #d8eee3; border-color: #8bb59b; color: #28563a; }
+    .stage-nav__timer { display: inline-flex; align-items: baseline; gap: 5px; padding: 4px 9px; border: 1px solid #cbb896; border-radius: 7px; background: #1d2c3b; color: #f5d17a; white-space: nowrap; }
+    .stage-nav__timer b { color: #ffd36b; font: 900 15px/1 Inter,sans-serif; font-variant-numeric: tabular-nums; }
+    .stage-nav__timer span { font-size: 9px; font-weight: 800; }
+    #hwSection,#stage1Section,#stage2Section { scroll-margin-top: 108px; }
+    @media (max-width: 640px) {
+      .stage-nav { top: 4px; padding: 6px 5px; }
+      .stage-nav__steps { grid-template-columns: minmax(0,1fr) 10px minmax(0,1fr) 10px minmax(0,1fr); }
+      .stage-nav__item { flex-direction: column; justify-content: center; gap: 3px; padding: 5px 2px; text-align: center; }
+      .stage-nav__number { flex-basis: 25px; width: 25px; height: 25px; }
+      .stage-nav__label { width: 100%; }
+      .stage-nav__label b { font-size: 9px; }
+      .stage-nav__label small { display: none; }
+      .stage-nav__timer { padding: 4px 7px; }
+      .stage-nav__timer b { font-size: 13px; }
+      #hwSection,#stage1Section,#stage2Section { scroll-margin-top: 95px; }
+    }
+</style>
 </head>
 <body class="bg-slate-950 text-slate-100 min-h-screen p-3 sm:p-6">
   <div class="max-w-5xl mx-auto space-y-4">
@@ -73,13 +131,17 @@
     </header>
 
     <!-- Webduino Bit 雙板 Device ID 連線與按鈕測試控制台 -->
-    <section class="bg-slate-900/95 border-2 border-sky-500/60 rounded-2xl p-4 sm:p-5 shadow-xl space-y-3">
+    <section id="hwSection" class="bg-slate-900/95 border-2 border-sky-500/60 rounded-2xl p-4 sm:p-5 shadow-xl">
+      <div id="hwFull" class="space-y-3">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div class="flex items-center gap-2">
           <span class="bg-sky-500 text-slate-950 text-xs font-black px-2.5 py-1 rounded-lg">HARDWARE SETUP</span>
           <h2 class="text-base sm:text-lg font-black text-white">Webduino Bit 雙板連線設定與實體按鈕測試區</h2>
         </div>
         <div class="flex flex-wrap items-center gap-2">
+          <button type="button" onclick="setHwMode('collapsed')" class="px-3 py-1 rounded-full bg-slate-700 hover:bg-slate-600 text-slate-100 text-xs font-extrabold shadow transition active:scale-95">
+            ▲ 收合連線設定
+          </button>
           <button type="button" onclick="copyShareLinkWithIds()" class="px-3 py-1 rounded-full bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-extrabold shadow transition active:scale-95">
             🔗 複製含板子 ID 的分享網址給同學
           </button>
@@ -93,7 +155,7 @@
         <!-- 玩家 A 專用 Device ID 設定 -->
         <div class="bg-slate-950 border border-sky-700/70 rounded-xl p-3 space-y-1.5">
           <div class="flex items-center justify-between gap-2">
-            <label for="quickDeviceA" class="text-xs sm:text-sm font-extrabold text-sky-300">
+            <label id="quickDeviceALabel" for="quickDeviceA" class="text-xs sm:text-sm font-extrabold text-sky-300">
               🎮 玩家 A 專用 Webduino Bit Device ID（控制第 1、2 碼）
             </label>
             <span id="topStatusA" class="text-xs font-bold px-2 py-0.5 rounded-full bg-slate-800 text-slate-300">🔴 未連線</span>
@@ -109,7 +171,7 @@
         <!-- 玩家 B 專用 Device ID 設定 -->
         <div class="bg-slate-950 border border-rose-700/70 rounded-xl p-3 space-y-1.5">
           <div class="flex items-center justify-between gap-2">
-            <label for="quickDeviceB" class="text-xs sm:text-sm font-extrabold text-rose-300">
+            <label id="quickDeviceBLabel" for="quickDeviceB" class="text-xs sm:text-sm font-extrabold text-rose-300">
               🎮 玩家 B 專用 Webduino Bit Device ID（控制第 3、4 碼）
             </label>
             <span id="topStatusB" class="text-xs font-bold px-2 py-0.5 rounded-full bg-slate-800 text-slate-300">🔴 未連線</span>
@@ -130,6 +192,22 @@
         </span>
         <span class="text-slate-400 font-mono text-xs">硬體對應：A 鍵 (Pin 35) = −1 ｜ B 鍵 (Pin 27) = +1 ｜ A+B 同按 = 確認鎖定</span>
       </div>
+      </div>
+
+      <!-- 收合後的精簡狀態列 -->
+      <div id="hwMini" style="display: none" class="flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
+        <div class="flex items-center gap-2 flex-wrap">
+          <span class="font-bold text-sky-300">🔌 板子連線</span>
+          <span id="miniNameA" class="text-slate-300">玩家 A</span>
+          <span id="miniStatusA" class="text-xs font-bold px-2 py-0.5 rounded-full bg-slate-800 text-slate-300">🔴 未連線</span>
+          <span id="miniNameB" class="text-slate-300">玩家 B</span>
+          <span id="miniStatusB" class="text-xs font-bold px-2 py-0.5 rounded-full bg-slate-800 text-slate-300">🔴 未連線</span>
+        </div>
+        <div id="miniSignal" class="text-slate-400 font-mono text-xs flex-1 min-w-[140px]">尚未收到按鈕訊號</div>
+        <button type="button" onclick="setHwMode('expanded')" class="px-3 py-1 rounded-full bg-sky-600 hover:bg-sky-500 text-white text-xs font-extrabold transition active:scale-95">
+          ▼ 展開連線設定
+        </button>
+      </div>
     </section>
 
     <!-- 警報倒數看板 -->
@@ -148,8 +226,29 @@
       </div>
     </section>
 
+    <nav id="stageNav" class="stage-nav" aria-label="遊戲導覽">
+      <div class="stage-nav__steps">
+        <button type="button" id="navHwSettings" class="stage-nav__item" data-target="hwSection" onclick="goToGameSection('hwSection')">
+          <span class="stage-nav__number">01</span><span class="stage-nav__label"><b>連線設定</b><small>準備控制板</small></span>
+        </button>
+        <span class="stage-nav__connector" aria-hidden="true"></span>
+        <button type="button" class="stage-nav__item is-active" data-target="stage1Section" aria-current="step" onclick="goToGameSection('stage1Section')">
+          <span class="stage-nav__number">02</span><span class="stage-nav__label"><b>第一關｜解密</b><small>破解四位數</small></span>
+        </button>
+        <span class="stage-nav__connector" aria-hidden="true"></span>
+        <button type="button" id="navStage2" class="stage-nav__item" data-target="stage2Section" disabled aria-disabled="true" onclick="goToGameSection('stage2Section')">
+          <span class="stage-nav__number">03</span><span class="stage-nav__label"><b>第二關｜拆彈</b><small>判讀線索、剪線</small></span>
+        </button>
+      </div>
+      <div class="stage-nav__footer">
+        <div id="stageNavMessage" class="stage-nav__message" role="status" aria-live="polite">目前任務：破解四位數密碼</div>
+        <button type="button" id="audioToggleBtn" class="stage-nav__audio" aria-pressed="false" onclick="toggleGameAudio()" title="開啟或關閉背景音樂與關卡音效">🔇 開啟音樂／音效</button>
+        <div class="stage-nav__timer" aria-label="目前剩餘時間"><span aria-hidden="true">⏱</span><b id="navTimerDisplay">180</b><span>秒剩餘</span></div>
+      </div>
+    </nav>
+
     <!-- 第一階段：密碼比對結果與「放大版」偵探猜測紀錄 -->
-    <section class="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5 shadow-lg space-y-4">
+    <section id="stage1Section" class="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5 shadow-lg space-y-4">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div class="flex items-center gap-2">
           <span class="bg-indigo-600 text-white text-xs font-extrabold px-2.5 py-1 rounded-lg">STAGE 01</span>
@@ -186,9 +285,19 @@
         <!-- 玩家 A -->
         <div class="bg-sky-100 text-slate-900 rounded-2xl p-4 sm:p-5 shadow-lg border-2 border-sky-300">
           <div class="flex items-center justify-between mb-2 gap-2">
-            <div class="flex items-center gap-2">
-              <span class="text-xl">👓</span>
-              <h2 class="font-black text-base sm:text-lg">玩家 A｜柯南（第 1、2 碼）</h2>
+            <div class="flex items-center gap-3">
+              <label class="relative cursor-pointer shrink-0" title="點一下放上玩家 A 的圖片">
+                <span class="w-14 h-14 rounded-full bg-sky-200 border-2 border-sky-400 overflow-hidden flex items-center justify-center text-2xl">
+                  <span id="avatarAFallback">👓</span>
+                  <img id="avatarAImg" alt="玩家 A 的圖片" class="hidden w-full h-full object-cover" />
+                </span>
+                <span class="absolute -bottom-1 -right-2 bg-slate-900 text-white text-[10px] font-bold rounded-full px-1.5 py-0.5">換圖</span>
+                <input type="file" accept="image/*" class="hidden" onchange="setAvatar('A', this.files); this.value=''" />
+              </label>
+              <div class="flex flex-col">
+                <h2 id="playerHeadingA" class="font-black text-base sm:text-lg">玩家 A｜柯南（第 1、2 碼）</h2>
+                <button type="button" id="avatarAClear" onclick="clearAvatar('A')" class="hidden self-start text-[11px] underline text-slate-600">移除圖片</button>
+              </div>
             </div>
             <span id="statusA" class="text-xs font-bold px-2.5 py-1 rounded-full bg-slate-700 text-slate-200">🔴 未設定 ID</span>
           </div>
@@ -221,9 +330,19 @@
         <!-- 玩家 B -->
         <div class="bg-rose-100 text-slate-900 rounded-2xl p-4 sm:p-5 shadow-lg border-2 border-rose-300">
           <div class="flex items-center justify-between mb-2 gap-2">
-            <div class="flex items-center gap-2">
-              <span class="text-xl">🎀</span>
-              <h2 class="font-black text-base sm:text-lg">玩家 B｜協助者（第 3、4 碼）</h2>
+            <div class="flex items-center gap-3">
+              <label class="relative cursor-pointer shrink-0" title="點一下放上玩家 B 的圖片">
+                <span class="w-14 h-14 rounded-full bg-rose-200 border-2 border-rose-400 overflow-hidden flex items-center justify-center text-2xl">
+                  <span id="avatarBFallback">🎀</span>
+                  <img id="avatarBImg" alt="玩家 B 的圖片" class="hidden w-full h-full object-cover" />
+                </span>
+                <span class="absolute -bottom-1 -right-2 bg-slate-900 text-white text-[10px] font-bold rounded-full px-1.5 py-0.5">換圖</span>
+                <input type="file" accept="image/*" class="hidden" onchange="setAvatar('B', this.files); this.value=''" />
+              </label>
+              <div class="flex flex-col">
+                <h2 id="playerHeadingB" class="font-black text-base sm:text-lg">玩家 B｜協助者（第 3、4 碼）</h2>
+                <button type="button" id="avatarBClear" onclick="clearAvatar('B')" class="hidden self-start text-[11px] underline text-slate-600">移除圖片</button>
+              </div>
             </div>
             <span id="statusB" class="text-xs font-bold px-2.5 py-1 rounded-full bg-slate-700 text-slate-200">🔴 未設定 ID</span>
           </div>
@@ -262,7 +381,7 @@
     </div>
 
     <!-- 第二階段：濾色片解謎與三條電線 -->
-    <section class="bg-slate-200 text-slate-900 rounded-2xl p-4 sm:p-6 shadow-xl border-2 border-slate-300 space-y-4">
+    <section id="stage2Section" class="bg-slate-200 text-slate-900 rounded-2xl p-4 sm:p-6 shadow-xl border-2 border-slate-300 space-y-4">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div class="flex items-center gap-2">
           <span class="bg-rose-600 text-white text-xs font-extrabold px-2.5 py-1 rounded-lg">STAGE 02</span>
@@ -490,6 +609,79 @@
         </div>
       </div>
 
+      <!-- 畫面文字與體驗設定（可即時套用，不用重新開始） -->
+      <div class="bg-slate-950 border border-sky-700/60 rounded-xl p-3.5 space-y-3">
+        <div class="text-sm font-black text-sky-300">📢 畫面文字與體驗設定（可隨時修改）</div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
+          <div>
+            <label class="block text-xs font-bold text-slate-400 mb-1">橫幅上方小標籤</label>
+            <input type="text" id="cfgBannerBadge" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-400 mb-1">橫幅大標題（例：CODE RED）</label>
+            <input type="text" id="cfgBannerHeadline" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-400 mb-1">倒數數字前面的字（例：摩天大樓最後）</label>
+            <input type="text" id="cfgBannerSubtitle" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-400 mb-1">橫幅下方說明文字</label>
+            <input type="text" id="cfgBannerStatus" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white" />
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
+          <div>
+            <label for="cfgPlayerNameA" class="block text-xs font-bold text-sky-300 mb-1">玩家 A 顯示名稱</label>
+            <input type="text" id="cfgPlayerNameA" maxlength="24" placeholder="例如：小明、柯南" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white" />
+          </div>
+          <div>
+            <label for="cfgPlayerNameB" class="block text-xs font-bold text-rose-300 mb-1">玩家 B 顯示名稱</label>
+            <input type="text" id="cfgPlayerNameB" maxlength="24" placeholder="例如：小華、協助者" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white" />
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-sm">
+          <div>
+            <label class="block text-xs font-bold text-slate-400 mb-1">板子連線設定區</label>
+            <select id="cfgHwMode" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white">
+              <option value="expanded">展開</option>
+              <option value="collapsed">收合成一行狀態列</option>
+              <option value="hidden">完全隱藏（只能從這裡再打開）</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-400 mb-1">兩塊板子都連上後</label>
+            <select id="cfgAutoCollapse" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white">
+              <option value="true">自動收合</option>
+              <option value="false">維持不變</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-400 mb-1">破解第一關後</label>
+            <select id="cfgAutoAdvance" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white">
+              <option value="true">自動跳到第二關</option>
+              <option value="false">不自動跳</option>
+            </select>
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center gap-3">
+          <button type="button" onclick="applyLiveTexts()" class="px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 text-sm font-black transition active:scale-95">⚡ 即時套用（不重新開始）</button>
+          <span id="liveTextMsg" class="text-xs font-bold text-emerald-300"></span>
+        </div>
+        <div class="text-[11px] text-slate-400">橫幅文字、濾色片提示文字、隱藏線索文字與以上三個選項都會立刻生效並自動儲存。其他設定（倒數秒數、密碼、板子 ID 等）請按下方「儲存並套用」，那會重新開始遊戲。</div>
+      </div>
+
+      <!-- 各關背景音樂與音效 -->
+      <div class="bg-slate-950 border border-violet-700/60 rounded-xl p-3.5 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="text-sm font-black text-violet-300">🎵 關卡音樂與音效</div>
+          <span class="text-[11px] text-slate-400">第一關、第二關可各自設定一首音樂與一個音效</span>
+        </div>
+        <p class="text-[11px] leading-relaxed text-slate-400">音樂會依目前關卡切換；第一關音效在送出密碼比對時播放，第二關音效在剪線判定時播放。音檔保存在這台裝置的瀏覽器中。瀏覽器限制自動播放，請先按遊戲導覽列的「開啟音樂／音效」。建議使用 MP3、WAV 或 OGG。</p>
+        <div id="audioLibrary" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+        <div id="audioLibMsg" class="text-xs font-bold text-violet-200" role="status" aria-live="polite"></div>
+      </div>
+
       <!-- 線索圖庫：放進哪一組，就代表「這張圖的答案是哪一條線」 -->
       <div class="bg-slate-950 border border-amber-700/60 rounded-xl p-3.5 space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
@@ -526,6 +718,14 @@
     </div>
   </div>
 
+  <!-- 第一關完成 → 前往第二關 的過場提示 -->
+  <div id="stageToast" style="display: none" class="fixed inset-x-0 top-6 z-40 flex justify-center px-4 pointer-events-none">
+    <div class="toast-in bg-emerald-400 text-slate-950 border-2 border-emerald-100 rounded-2xl px-6 py-4 shadow-2xl text-center">
+      <div class="text-2xl font-black">✅ 第一關完成！</div>
+      <div id="stageToastSub" class="text-sm font-bold">密碼破解成功，正在前往第二關…</div>
+    </div>
+  </div>
+
   <!-- 自訂結果提示彈窗（取代 alert） -->
   <div id="resultModal" class="fixed inset-0 bg-black/80 hidden items-center justify-center p-4 z-50">
     <div id="resultModalBox" class="bg-slate-900 border-2 border-amber-400 rounded-2xl max-w-md w-full p-6 text-center space-y-4 shadow-2xl">
@@ -557,6 +757,15 @@
       filterText: "請戴上【紅色濾色片】觀察下方隱藏圖案！",
       secretClue: "剪斷 1 號紅線",
       showSim: true,
+      bannerBadge: "⚠️ EMERGENCY ALERT",
+      bannerHeadline: "CODE RED",
+      bannerSubtitle: "摩天大樓最後",
+      bannerStatus: "拆彈進行中！請兩位偵探同時輸入密碼並比對「幾A幾B」線索",
+      playerNameA: "柯南",
+      playerNameB: "協助者",
+      hwMode: "collapsed",
+      autoCollapseHw: true,
+      autoAdvance: true,
       rgbProfiles: {
         red:    { r: 210, g: 55,  b: 55 },
         blue:   { r: 50,  g: 110, b: 220 },
@@ -577,6 +786,7 @@
     const COMBO_WINDOW_MS = 300;
 
     let config = loadConfig();
+    let hwModeNow = config.hwMode || "collapsed";
     let secretCode = "7349";
     let currentDigits = [0, 0, 0, 0];
     let lockedA = 0;
@@ -588,6 +798,7 @@
     let phase2Unlocked = false;
     let camStream = null;
     let camLoopId = null;
+    let activeAudioStage = "stage1";
 
     const HOLD_REQUIRED_MS = 1500;
     let holdingColor = null;
@@ -736,6 +947,104 @@
       localStorage.setItem(STORAGE_KEY, JSON.stringify(config));
     }
 
+    function applyPlayerNames() {
+      const nameA = (config.playerNameA || DEFAULT_CONFIG.playerNameA).trim();
+      const nameB = (config.playerNameB || DEFAULT_CONFIG.playerNameB).trim();
+      const headingA = document.getElementById("playerHeadingA");
+      const headingB = document.getElementById("playerHeadingB");
+      if (headingA) headingA.textContent = `玩家 A｜${nameA}（第 1、2 碼）`;
+      if (headingB) headingB.textContent = `玩家 B｜${nameB}（第 3、4 碼）`;
+      const labelA = document.getElementById("quickDeviceALabel");
+      const labelB = document.getElementById("quickDeviceBLabel");
+      if (labelA) labelA.textContent = `🎮 玩家 A（${nameA}）專用 Webduino Bit Device ID（控制第 1、2 碼）`;
+      if (labelB) labelB.textContent = `🎮 玩家 B（${nameB}）專用 Webduino Bit Device ID（控制第 3、4 碼）`;
+      const miniA = document.getElementById("miniNameA");
+      const miniB = document.getElementById("miniNameB");
+      if (miniA) miniA.textContent = `玩家 A｜${nameA}`;
+      if (miniB) miniB.textContent = `玩家 B｜${nameB}`;
+      const avatarA = document.getElementById("avatarAImg");
+      const avatarB = document.getElementById("avatarBImg");
+      if (avatarA) avatarA.alt = `${nameA} 的圖片`;
+      if (avatarB) avatarB.alt = `${nameB} 的圖片`;
+      const feedback = document.getElementById("codeFeedback");
+      if (feedback && !phase2Unlocked && guessHistory.length === 0) {
+        feedback.innerHTML = `玩家 A（${nameA}）與玩家 B（${nameB}）可<strong>同時獨立操作</strong>各自的板子！按 <strong>B 鍵</strong>數字 +1、按 <strong>A 鍵</strong>數字 −1，<strong>A+B 同時按</strong>鎖定該位數；雙方皆鎖定完成後將自動比對。`;
+      }
+    }
+
+    function applyBannerTexts() {
+      const values = {
+        alertCodeBadge: config.bannerBadge,
+        alertHeadline: config.bannerHeadline,
+        missionSubtitle: config.bannerSubtitle,
+        gameStatusBanner: config.bannerStatus
+      };
+      Object.entries(values).forEach(([id, value]) => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = value || "";
+      });
+      applyPlayerNames();
+    }
+
+    function readLiveFields() {
+      const read = (id) => document.getElementById(id)?.value ?? "";
+      config.bannerBadge = read("cfgBannerBadge").trim();
+      config.bannerHeadline = read("cfgBannerHeadline").trim();
+      config.bannerSubtitle = read("cfgBannerSubtitle").trim();
+      config.bannerStatus = read("cfgBannerStatus").trim();
+      config.playerNameA = read("cfgPlayerNameA").trim() || DEFAULT_CONFIG.playerNameA;
+      config.playerNameB = read("cfgPlayerNameB").trim() || DEFAULT_CONFIG.playerNameB;
+      config.filterText = read("cfgFilterText").trim() || DEFAULT_CONFIG.filterText;
+      config.secretClue = read("cfgSecretClue").trim() || DEFAULT_CONFIG.secretClue;
+      config.hwMode = read("cfgHwMode") || DEFAULT_CONFIG.hwMode;
+      config.autoCollapseHw = read("cfgAutoCollapse") === "true";
+      config.autoAdvance = read("cfgAutoAdvance") === "true";
+    }
+
+    function applyLiveTexts() {
+      readLiveFields();
+      saveConfigToStorage();
+      applyBannerTexts();
+      applyConfigToUI();
+      applyHwMode(config.hwMode);
+      const msg = document.getElementById("liveTextMsg");
+      if (msg) {
+        msg.textContent = "✅ 已套用並儲存";
+        window.setTimeout(() => { msg.textContent = ""; }, 2400);
+      }
+    }
+
+    function applyHwMode(mode = config.hwMode) {
+      const section = document.getElementById("hwSection");
+      const full = document.getElementById("hwFull");
+      const mini = document.getElementById("hwMini");
+      if (!section || !full || !mini) return;
+      hwModeNow = mode || "collapsed";
+      if (hwModeNow === "hidden") {
+        section.style.display = "none";
+        full.style.display = "none";
+        mini.style.display = "none";
+      } else {
+        section.style.display = "block";
+        const isCollapsed = hwModeNow === "collapsed";
+        full.style.display = isCollapsed ? "none" : "block";
+        mini.style.display = isCollapsed ? "flex" : "none";
+      }
+    }
+
+    function setHwMode(mode) {
+      config.hwMode = mode;
+      hwModeNow = mode;
+      applyHwMode(mode);
+      saveConfigToStorage();
+    }
+
+    function maybeAutoCollapseHw() {
+      if (config.autoCollapseHw && boardState.A.board && boardState.B.board && hwModeNow === "expanded") {
+        setHwMode("collapsed");
+      }
+    }
+
     function generateSecretCode() {
       if (config.codeMode === "fixed" && /^\d{4}$/.test(config.fixedCode)) {
         return config.fixedCode;
@@ -748,10 +1057,94 @@
       return pool.slice(0, 4).join("");
     }
 
+    function updateStageNavigation(activeTarget = "stage1Section") {
+      const nav = document.getElementById("stageNav");
+      const stage2Button = document.getElementById("navStage2");
+      if (!nav || !stage2Button) return;
+      stage2Button.disabled = !phase2Unlocked;
+      stage2Button.setAttribute("aria-disabled", String(!phase2Unlocked));
+      stage2Button.classList.toggle("is-unlocked", phase2Unlocked);
+      const hardwareButton = document.getElementById("navHwSettings");
+      if (hardwareButton) hardwareButton.hidden = hwModeNow === "hidden";
+      nav.querySelectorAll(".stage-nav__item").forEach((button) => {
+        const isActive = button.dataset.target === activeTarget;
+        button.classList.toggle("is-active", isActive);
+        if (isActive) button.setAttribute("aria-current", "step");
+        else button.removeAttribute("aria-current");
+      });
+      const message = document.getElementById("stageNavMessage");
+      const labels = {
+        hwSection: hwModeNow === "hidden" ? "連線設定已隱藏：可從後台重新展開" : "連線設定：確認雙板狀態",
+        stage1Section: phase2Unlocked ? "第一關完成：可回看密碼紀錄" : "目前任務：破解四位數密碼",
+        stage2Section: "第二關：判讀線索並完成拆彈"
+      };
+      if (message) message.textContent = labels[activeTarget] || labels.stage1Section;
+    }
+
+    function goToGameSection(sectionId) {
+      if (sectionId === "stage2Section" && !phase2Unlocked) return;
+      if (sectionId === "hwSection" && hwModeNow === "hidden") { openSettings(); return; }
+      const target = document.getElementById(sectionId);
+      if (!target) return;
+      if (sectionId === "stage1Section") setActiveAudioStage("stage1");
+      if (sectionId === "stage2Section") setActiveAudioStage("stage2");
+      updateStageNavigation(sectionId);
+      target.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+
+    function resetStageView() {
+      const stage1 = document.getElementById("stage1Section");
+      const stage2 = document.getElementById("stage2Section");
+      const toast = document.getElementById("stageToast");
+      if (stage1) stage1.classList.remove("stage-done", "stage-pulse");
+      if (stage2) stage2.classList.remove("stage-done", "stage-pulse");
+      if (toast) toast.style.display = "none";
+    }
+
+    function advanceToStage2() {
+      if (config.autoAdvance) setActiveAudioStage("stage2");
+      updateStageNavigation(config.autoAdvance ? "stage2Section" : "stage1Section");
+      const stage1 = document.getElementById("stage1Section");
+      const stage2 = document.getElementById("stage2Section");
+      const toast = document.getElementById("stageToast");
+      const toastSub = document.getElementById("stageToastSub");
+      if (stage1) stage1.classList.add("stage-done");
+      if (stage2) stage2.classList.add("stage-pulse");
+      if (toast) toast.style.display = "flex";
+      if (toastSub) toastSub.textContent = config.autoAdvance
+        ? "密碼破解成功，正在前往第二關…"
+        : "第一關已完成，第二關已解鎖。";
+
+      if (config.autoAdvance) {
+        window.setTimeout(() => {
+          if (!phase2Unlocked || gameOver) return;
+          const target = document.getElementById("stage2Section");
+          if (target) target.scrollIntoView({ behavior: "smooth", block: "start" });
+          window.setTimeout(() => {
+            if (toast) toast.style.display = "none";
+            if (stage2) stage2.classList.remove("stage-pulse");
+          }, 1800);
+        }, 650);
+      } else {
+        window.setTimeout(() => { if (toast) toast.style.display = "none"; }, 2800);
+        window.setTimeout(() => { if (stage2) stage2.classList.remove("stage-pulse"); }, 3200);
+      }
+    }
+
+    function renderTimerDisplays() {
+      const value = String(Math.max(0, Math.ceil(remainingTime)));
+      ["timerDisplay", "navTimerDisplay"].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = value;
+      });
+    }
+
     function resetGame() {
       clearInterval(timerId);
       gameOver = false;
       phase2Unlocked = false;
+      setActiveAudioStage("stage1");
+      updateStageNavigation("stage1Section");
       secretCode = generateSecretCode();
       currentDigits = [0, 0, 0, 0];
       lockedA = 0;
@@ -763,16 +1156,13 @@
       colorScanArmed = false;
       phase2GraceUntil = 0;
 
-      document.getElementById("timerDisplay").textContent = remainingTime;
-      document.getElementById("missionSubtitle").textContent = "摩天大樓最後";
-      document.getElementById("alertCodeBadge").textContent = "⚠️ EMERGENCY ALERT";
-      document.getElementById("alertHeadline").textContent = "CODE RED";
+      renderTimerDisplays();
       document.getElementById("alertBanner").className =
         "bg-gradient-to-r from-amber-400 via-yellow-400 to-amber-500 text-slate-950 rounded-2xl p-4 sm:p-5 text-center shadow-xl border-2 border-yellow-200 transition-all";
-      document.getElementById("gameStatusBanner").textContent =
-        "拆彈進行中！請兩位偵探同時輸入密碼並比對「幾A幾B」線索";
+      applyBannerTexts();
+      resetStageView();
       document.getElementById("codeFeedback").innerHTML =
-        "玩家 A 與玩家 B 可<strong>同時獨立操作</strong>各自的板子！按 <strong>B 鍵</strong>數字 +1、按 <strong>A 鍵</strong>數字 −1，<strong>A+B 同時按</strong>鎖定該位數；雙方皆鎖定完成後將自動比對。";
+        `玩家 A（${config.playerNameA}）與玩家 B（${config.playerNameB}）可<strong>同時獨立操作</strong>各自的板子！按 <strong>B 鍵</strong>數字 +1、按 <strong>A 鍵</strong>數字 −1，<strong>A+B 同時按</strong>鎖定該位數；雙方皆鎖定完成後將自動比對。`;
 
       const unlockBadge = document.getElementById("phase2LockBadge");
       if (unlockBadge) {
@@ -794,7 +1184,7 @@
       timerId = setInterval(() => {
         if (gameOver) return;
         remainingTime -= 1;
-        document.getElementById("timerDisplay").textContent = Math.max(0, remainingTime);
+        renderTimerDisplays();
         if (remainingTime <= 0) {
           triggerExplosion("時間耗盡，定時炸彈已引爆！");
         }
@@ -831,6 +1221,7 @@
 
       updateScanButtonUI();
       renderPhase2Visuals();
+      applyHwMode(config.hwMode);
     }
 
     function quickConnectPlayer(player) {
@@ -961,10 +1352,10 @@
         }, 250);
       } else if (lockedA === 2 && lockedB < 2) {
         document.getElementById("codeFeedback").innerHTML =
-          `✅ <strong>玩家 A</strong> 已鎖定前兩碼（<span class="font-mono text-sky-300">${currentDigits[0]}${currentDigits[1]}</span>），等待 <strong>玩家 B</strong> 鎖定後兩碼...`;
+          `✅ <strong>玩家 A（${config.playerNameA}）</strong> 已鎖定前兩碼（<span class="font-mono text-sky-300">${currentDigits[0]}${currentDigits[1]}</span>），等待 <strong>玩家 B（${config.playerNameB}）</strong> 鎖定後兩碼...`;
       } else if (lockedB === 2 && lockedA < 2) {
         document.getElementById("codeFeedback").innerHTML =
-          `✅ <strong>玩家 B</strong> 已鎖定後兩碼（<span class="font-mono text-rose-300">${currentDigits[2]}${currentDigits[3]}</span>），等待 <strong>玩家 A</strong> 鎖定前兩碼...`;
+          `✅ <strong>玩家 B（${config.playerNameB}）</strong> 已鎖定後兩碼（<span class="font-mono text-rose-300">${currentDigits[2]}${currentDigits[3]}</span>），等待 <strong>玩家 A（${config.playerNameA}）</strong> 鎖定前兩碼...`;
       }
     }
 
@@ -1073,12 +1464,13 @@
       if (gameOver || phase2Unlocked) return;
       if (lockedA < 2 || lockedB < 2) {
         document.getElementById("codeFeedback").textContent =
-          `尚未完成 4 位數確認（玩家 A：${lockedA}/2、玩家 B：${lockedB}/2）！請雙方都同時按 A+B 鎖定後再比對。`;
+          `尚未完成 4 位數確認（玩家 A｜${config.playerNameA}：${lockedA}/2、玩家 B｜${config.playerNameB}：${lockedB}/2）！請雙方都同時按 A+B 鎖定後再比對。`;
         return;
       }
 
       const guess = currentDigits.join("");
       const evalResult = evaluateGuess(guess, secretCode);
+      playStageEffect("stage1");
       guessHistory.push({ guess, ...evalResult });
       renderGuessHistory();
 
@@ -1102,9 +1494,10 @@
 
         const targetBadge = document.getElementById("targetWireHintBadge");
         if (targetBadge) targetBadge.textContent = "⏸️ 預覽中：按下「開始顏色判讀」後才捕捉";
+        advanceToStage2();
       } else {
         remainingTime = Math.max(0, remainingTime - config.penalty);
-        document.getElementById("timerDisplay").textContent = remainingTime;
+        renderTimerDisplays();
 
         const clueHTML = buildClueBadgesHTML(evalResult, true);
         lockedA = 0;
@@ -1132,6 +1525,7 @@
         showResultModal("🔒", "外殼尚未解鎖", "請先完成第一階段 4 位數密碼破解（達到 4A0B），才能剪斷電線！");
         return;
       }
+      playStageEffect("stage2");
       document.getElementById(`wire-${color}`).classList.add("wire-cut");
       if (color === getCorrectWire()) {
         triggerDefuseSuccess(`已成功剪斷正確電線（${WIRE_LABELS[color]}）！`);
@@ -1281,6 +1675,7 @@
               updateHoldProgressUI(matched, pct);
 
               if (elapsed >= HOLD_REQUIRED_MS) {
+                playStageEffect("stage2");
                 document.getElementById(`wire-${matched}`).classList.add("wire-cut");
                 if (matched === getCorrectWire()) {
                   triggerDefuseSuccess(`鏡頭已確認「${WIRE_LABELS[matched]}」正確無誤！`);
@@ -1342,7 +1737,8 @@
     function setBoardBadgeState(player, state, text) {
       const badges = [
         document.getElementById(player === "A" ? "statusA" : "statusB"),
-        document.getElementById(player === "A" ? "topStatusA" : "topStatusB")
+        document.getElementById(player === "A" ? "topStatusA" : "topStatusB"),
+        document.getElementById(player === "A" ? "miniStatusA" : "miniStatusB")
       ];
       badges.forEach((badge) => {
         if (!badge) return;
@@ -1431,6 +1827,11 @@
         if (topSignalStatus) {
           topSignalStatus.className = isSuccess ? "font-extrabold text-emerald-300" : "font-bold text-rose-300";
           topSignalStatus.textContent = msg;
+        }
+        const miniSignal = document.getElementById("miniSignal");
+        if (miniSignal) {
+          miniSignal.textContent = msg;
+          miniSignal.className = (isSuccess ? "text-emerald-300" : "text-rose-300") + " font-mono text-xs flex-1 min-w-[140px]";
         }
         if (topSignalBox && isSuccess) {
           topSignalBox.classList.remove("border-slate-800");
@@ -1539,6 +1940,7 @@
           board.samplingInterval = 100;
           setBoardBadgeState(player, "connected", `🟢 已連線 (${deviceId})`);
           bindWebBitButtons(board, handlerFn, `玩家 ${player}`);
+          maybeAutoCollapseHw();
         });
       } catch (err) {
         clearTimeout(timeoutHandle);
@@ -1602,6 +2004,16 @@
       document.getElementById("cfgFilterText").value = config.filterText;
       document.getElementById("cfgSecretClue").value = config.secretClue;
       document.getElementById("cfgShowSim").value = String(config.showSim);
+      document.getElementById("cfgBannerBadge").value = config.bannerBadge;
+      document.getElementById("cfgBannerHeadline").value = config.bannerHeadline;
+      document.getElementById("cfgBannerSubtitle").value = config.bannerSubtitle;
+      document.getElementById("cfgBannerStatus").value = config.bannerStatus;
+      document.getElementById("cfgPlayerNameA").value = config.playerNameA;
+      document.getElementById("cfgPlayerNameB").value = config.playerNameB;
+      document.getElementById("cfgHwMode").value = config.hwMode;
+      document.getElementById("cfgAutoCollapse").value = String(config.autoCollapseHw);
+      document.getElementById("cfgAutoAdvance").value = String(config.autoAdvance);
+      renderAudioLibrary();
       const modal = document.getElementById("settingsModal");
       modal.classList.remove("hidden");
       modal.classList.add("flex");
@@ -1627,6 +2039,9 @@
       config.filterText = document.getElementById("cfgFilterText").value.trim() || DEFAULT_CONFIG.filterText;
       config.secretClue = document.getElementById("cfgSecretClue").value.trim() || DEFAULT_CONFIG.secretClue;
       config.showSim = document.getElementById("cfgShowSim").value === "true";
+      readLiveFields();
+      hwModeNow = config.hwMode;
+      applyHwMode(hwModeNow);
 
       saveConfigToStorage();
       closeSettings();
@@ -1647,6 +2062,7 @@
     let wireCurrent = { red: null, blue: null, yellow: null }; // 目前顯示的圖片 id
     let clueImages = { red: [], blue: [], yellow: [] };      // 線索圖：放在哪一組 = 該圖的正確答案
     let clueCurrent = null;                                  // 本局抽到的線索圖 { id, color, data }
+    let avatars = { A: null, B: null };
     let runtimeCorrectWire = null;                           // 本局正確答案（由線索圖決定）
     let wireImgPersist = true;
 
@@ -1682,13 +2098,16 @@
         const all = await dbRun("readonly", (s) => s.getAll());
         wireImages = { red: [], blue: [], yellow: [] };
         clueImages = { red: [], blue: [], yellow: [] };
+        avatars = { A: null, B: null };
         (all || []).forEach((r) => {
+          if (r.kind === "avatar") { if (r.color in avatars) avatars[r.color] = r.data; return; }
           const target = r.kind === "clue" ? clueImages : wireImages; // 舊資料沒有 kind，視為電線圖
           if (target[r.color]) target[r.color].push({ id: r.id, data: r.data });
         });
       } catch (e) {
         wireImgPersist = false; // 瀏覽器不允許儲存時，圖片只在本次開啟網頁期間有效
       }
+      renderAvatars();
     }
 
     function fileToDataUrl(file, maxSide = 480) {
@@ -1710,6 +2129,59 @@
         img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("無法讀取圖片")); };
         img.src = url;
       });
+    }
+
+    function renderAvatar(player) {
+      const img = document.getElementById(`avatar${player}Img`);
+      const fallback = document.getElementById(`avatar${player}Fallback`);
+      const clearButton = document.getElementById(`avatar${player}Clear`);
+      if (!img || !fallback) return;
+      const data = avatars[player];
+      if (data) {
+        img.onload = () => { img.classList.remove("hidden"); fallback.classList.add("hidden"); };
+        img.onerror = () => { img.classList.add("hidden"); fallback.classList.remove("hidden"); };
+        img.src = data;
+        if (img.complete && img.naturalWidth > 0) {
+          img.classList.remove("hidden");
+          fallback.classList.add("hidden");
+        }
+      } else {
+        img.removeAttribute("src");
+        img.classList.add("hidden");
+        fallback.classList.remove("hidden");
+      }
+      if (clearButton) clearButton.classList.toggle("hidden", !data);
+    }
+
+    function renderAvatars() {
+      renderAvatar("A");
+      renderAvatar("B");
+    }
+
+    async function setAvatar(player, fileList) {
+      const file = Array.from(fileList || []).find((f) => f.type && f.type.startsWith("image/"));
+      if (!file || !["A", "B"].includes(player)) return;
+      try {
+        const data = await fileToDataUrl(file, 320);
+        avatars[player] = data;
+        renderAvatar(player);
+        try {
+          await dbRun("readwrite", (store) => store.put({ id: `avatar_${player}`, kind: "avatar", color: player, data }));
+        } catch (e) {
+          wireImgPersist = false;
+          showResultModal("📷", "圖片已套用", "此瀏覽器目前無法儲存圖片；重新整理前仍可使用，重新開啟後需要再上傳一次。");
+        }
+      } catch (e) {
+        showResultModal("📷", "圖片讀取失敗", "請選擇 JPG、PNG 或其他有效圖片檔後再試一次。");
+      }
+    }
+
+    async function clearAvatar(player) {
+      if (!["A", "B"].includes(player)) return;
+      avatars[player] = null;
+      renderAvatar(player);
+      try { await dbRun("readwrite", (store) => store.delete(`avatar_${player}`)); }
+      catch (e) { wireImgPersist = false; }
     }
 
     function pickRandomForColor(color) {
